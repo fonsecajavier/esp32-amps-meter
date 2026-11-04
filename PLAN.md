@@ -59,6 +59,27 @@ want to hand-code them. Nodes publish straight to the Pi broker — not via the 
   entities; long-term statistics feed the 30d / 1y charts.
 - Upgrade path if the 3B+ struggles: Pi 4/5 or mini PC, move the Docker volume.
 
+## Component inventory (purchased)
+
+From the "Etiquetas para componentes ESP32" export (pages 9-11 missing, list may be incomplete).
+
+| Component | Interface | Fits where | Use it? |
+|---|---|---|---|
+| Breadboard 400 pts | — | Phase 1 prototyping of the clamp bias circuit | Yes |
+| PJ-392A 3.5 mm stereo jacks (panel mount) | — | Clamp inputs: SCT-013 ships with a 3.5 mm plug. Need 4. | Yes |
+| KY-022 / VS1838B IR receiver | 1 digital pin | Capture the Samsung/Panasonic remotes to identify protocols (phase 4) | Yes |
+| SSD1306 OLED 0.96" 128x64 | I2C | Display for the C3 room nodes, or S3 prototyping before the TFT | Yes |
+| SH1107 OLED 128x128 | I2C | Same as above, larger; one of the two is spare | Maybe |
+| WS2812B 5 mm addressable LEDs (diffused) | 1 data pin, 5 V | Status LEDs on the S3: one per AC, colour by load. Also WiFi/broker state. | Yes (learning) |
+| SN74AHCT125N | DIP-14 | 3.3 V to 5 V level shifter for the WS2812B data line | Yes, with the LEDs |
+| DS3231SN RTC + AT24C32 EEPROM | I2C | Timestamps when WiFi/NTP is down; EEPROM for calibration constants (NVS also works) | Optional |
+| MicroSD reader | SPI, 3.3 V | Local buffering of readings while the broker is unreachable | Optional |
+| BH1750 / GY-30 light sensor | I2C | Auto-dim the TFT backlight; extra presence hint in rooms | Optional |
+
+Not in the list (still needed): SCT-013-030 clamps, bias resistors/capacitors, 320x240 TFT,
+rotary encoder, active buzzer, SHT41, ESP32-C3 boards, LD2410C, IR LED + transistor.
+Confirm against the missing pages before ordering.
+
 ## Architecture
 
 ```
