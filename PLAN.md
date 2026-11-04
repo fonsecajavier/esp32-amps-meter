@@ -16,7 +16,7 @@ Single device: sensing + display.
 | Function | Part | Pins (suggested) | Notes |
 |---|---|---|---|
 | Current sensing | 4x SCT-013-030 clamps | GPIO4, 5, 6, 7 (ADC1) | 1 V RMS at 30 A. Each needs a mid-rail bias circuit (2 resistors + 1 capacitor). Avoid GPIO3 (battery divider). ADC2 is unusable while WiFi is on. |
-| Display | 2" TFT module (320x240, likely ST7789) | MOSI, SCK, CS, DC, RST, BL (6) | LVGL + TFT_eSPI or LovyanGFX. Module includes the encoder and KEY0 button. |
+| Display | 2" TFT module (320x240, ST7789) | MOSI, SCK, CS, DC, RST, BL (6) | LVGL + TFT_eSPI or LovyanGFX. Module includes the encoder and KEY0 button. |
 | Input | EC11 encoder + KEY0 (on the TFT module) | A, B, SW, KEY0 (4) | |
 | Ambient climate | SHT41 | SDA, SCL (I2C) | Learning / laundry room climate |
 | Alerts | Passive buzzer module | 1 PWM GPIO | Needs LEDC tone. WiFi lost, broker lost, AC over threshold, UI clicks |
@@ -70,13 +70,14 @@ From the "Etiquetas para componentes ESP32" chat export (20 pages, complete).
 |---|---|---|
 | LilyGO T-Energy-S3 | ESP32-S3, 16 MB flash, 18650 holder + charger | Main node (current setup). Already flashed with hello_battery. |
 | ESP32-S3-DevKitC-1 N16R8 | 16 MB flash, 8 MB OPI PSRAM, headers unsoldered | Alternative main node: more GPIO broken out, no battery needed at the panel. Decide at phase 3. |
-| ESP32-C3 SuperMini | 4 MB flash | Room nodes (SHT41 + LD2410C + IR). Quantity to confirm; 4 needed. |
+| ESP32-C3 SuperMini (x4) | 4 MB flash | Room nodes (SHT41 + LD2410C + IR). |
 
 ### Sensing and measurement
 
 | Component | Interface | Role | Use it? |
 |---|---|---|---|
-| PJ-392A 3.5 mm stereo panel-mount jacks | — | Clamp inputs; SCT-013 ships with a 3.5 mm TRS plug. Need 4. | Yes |
+| SCT-013-030 current clamps (x4) | 3.5 mm TRS plug, 1 V RMS at 30 A | One per minisplit circuit | Yes |
+| PJ-392A 3.5 mm stereo panel-mount jacks | — | Clamp inputs, one per clamp | Yes |
 | TRRS 3.5 mm breakout board | — | Breadboard-friendly jack for phase 1 prototyping (TRS plug fits TRRS socket) | Yes, phase 1 |
 | Resistor kit, 820 pcs 1 %, 1/4 W, 10 Ω to 1 MΩ | — | Bias dividers for clamps (2x 10k or 100k per channel), IR LED series resistor, WS2812B data resistor | Yes |
 | Beginner kit: 830-pt breadboard, electrolytic caps, resistors, LEDs | — | 10 µF caps for the bias circuits; extra breadboard | Yes |
@@ -89,7 +90,7 @@ From the "Etiquetas para componentes ESP32" chat export (20 pages, complete).
 
 | Component | Interface | Role | Use it? |
 |---|---|---|---|
-| 2" TFT LCD module with EC11 rotary encoder + KEY0 push button (Estardyn) | SPI + 3 encoder pins + 1 button | The S3 display and input, in one module. Likely 320x240 ST7789; confirm driver on receipt. | Yes |
+| 2" TFT LCD module with EC11 rotary encoder + KEY0 push button (Estardyn) | SPI + 3 encoder pins + 1 button | The S3 display and input, in one module. 320x240, ST7789 driver (confirmed by reviews). | Yes |
 | KY-040 rotary encoder, 20 PPR with push | 3 pins | Spare / second UI, redundant with the EC11 on the TFT module | Spare |
 | Passive buzzer module (low-level trigger) | 1 PWM pin | Alerts and UI clicks. Passive, so it needs a PWM tone (LEDC), not just HIGH/LOW. | Yes |
 | WS2812B 5 mm addressable LEDs, diffused, 5 V | 1 data pin | Per-AC status lights on the S3, WiFi/broker state | Yes (learning) |
@@ -115,13 +116,13 @@ From the "Etiquetas para componentes ESP32" chat export (20 pages, complete).
 | Dupont wires 15 cm (M-M, M-F, F-F) | — | Prototyping | Yes |
 | Breadboard 400 pts | — | Prototyping | Yes |
 | Step drill bits 3-12 / 4-12 / 4-20 mm | — | Enclosure holes for the jacks, TFT and encoder | Yes |
+| Transparent IP68 junction box, 175 x 125 x 75 mm | — | Enclosure for the main node. Clear lid lets the TFT and status LEDs show through without a cutout. | Yes |
 
 ### Still missing
 
-- SCT-013-030 current clamps (x4). The whole project hinges on these.
-- NPN transistor (2N2222 or similar) per room node to drive the IR LED. Check whether the beginner kit includes any.
-- Enclosures and a USB power supply for the panel node.
-- Confirm C3 SuperMini quantity (need 4) and whether the TFT module driver is ST7789.
+- USB power supply for the panel node (5 V, 2 A, with a cable that can pass through a gland).
+- Cable glands for the enclosure (clamp leads and USB power), to keep the IP68 rating meaningful.
+- Verify the beginner kit includes NPN transistors (2N2222 / S8050) for the IR LED drivers.
 
 ## Architecture
 
