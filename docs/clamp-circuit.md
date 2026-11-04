@@ -6,6 +6,31 @@ line to half of 3.3 V so the signal swings around 1.65 V instead of 0 V.
 
 The -030 variant has its burden resistor built in. Do **not** add one.
 
+## Breadboard diagrams
+
+Build in this order. Each picture adds to the previous one.
+
+**Step 1 — bias divider only.** Verify 1.65 V with a multimeter before going further.
+
+![Step 1: mid-rail bias divider](img/01-bias-divider.png)
+
+**Step 2 — one clamp channel.** Adds the TRRS breakout jack. Tip to GPIO4, sleeve to the
+mid-rail. This is the phase 1 build that `ac_monitor` expects.
+
+![Step 2: one clamp channel](img/02-one-clamp-channel.png)
+
+**Step 3 — four channels.** Same divider feeds all four jacks through the bottom + rail,
+which becomes the shared 1.65 V bus (it is NOT 3V3 in this layout).
+
+![Step 3: four clamp channels](img/03-four-clamp-channels.png)
+
+The DevKitC-1 is off the breadboard, connected with male-to-female Dupont wires, because
+its header rows are too wide to leave usable holes on a 400-point board. The pin header
+in the pictures is abridged; match the labels printed on the board.
+
+To regenerate the PNGs: `python3 img/draw_breadboard.py out.svg <1|2|3>` and render the
+SVG (headless Chrome: `--headless=new --screenshot --window-size=1340,806`).
+
 ## Schematic
 
 ```
