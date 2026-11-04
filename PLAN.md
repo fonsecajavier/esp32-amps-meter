@@ -21,6 +21,7 @@ Single device: sensing + display.
 | Ambient climate | SHT41 | SDA, SCL (I2C) | Learning / laundry room climate |
 | Alerts | Passive buzzer module | 1 PWM GPIO | Needs LEDC tone. WiFi lost, broker lost, AC over threshold, UI clicks |
 | Battery monitor | On-board divider | GPIO3 | Already working (hello_battery sketch) |
+| Status LEDs | 4-6x WS2812B via SN74AHCT125N | 1 data GPIO | One per AC, colour by load; WiFi/broker state. 5 V supply. |
 
 Firmware design:
 - Core 0: ADC continuous (DMA) sampling of 4 channels, RMS over several mains cycles.
