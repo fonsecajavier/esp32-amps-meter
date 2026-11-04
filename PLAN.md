@@ -9,18 +9,25 @@ automations.
 
 ## Hardware
 
-### Main node — LilyGO T-Energy-S3 (ESP32-S3), laundry room, next to the electrical panel
+### Main node — ESP32-S3-DevKitC-1 N16R8, laundry room, next to the electrical panel
 
-Single device: sensing + display.
+Single device: sensing + display. USB-powered from a wall supply (no battery needed at
+the panel). Headers come unsoldered: first soldering job.
+
+DevKitC-1 N16R8 pin notes:
+- GPIO35, 36, 37 are taken by the OPI PSRAM. Do not use.
+- GPIO0, 3, 45, 46 are strapping pins; GPIO19/20 are native USB. Avoid for I/O.
+- ADC1 = GPIO1 to GPIO10 (usable with WiFi on). ADC2 is not.
+- Two USB ports: "UART" (CP2102) and "USB" (native). With USB CDC On Boot enabled the
+  serial console is on the native port; either port can flash.
 
 | Function | Part | Pins (suggested) | Notes |
 |---|---|---|---|
-| Current sensing | 4x SCT-013-030 clamps | GPIO4, 5, 6, 7 (ADC1) | 1 V RMS at 30 A. Each needs a mid-rail bias circuit (2 resistors + 1 capacitor). Avoid GPIO3 (battery divider). ADC2 is unusable while WiFi is on. |
+| Current sensing | 4x SCT-013-030 clamps | GPIO4, 5, 6, 7 (ADC1) | 1 V RMS at 30 A. Each needs a mid-rail bias: 2x 10k divider + 10 µF cap (from the kit). ADC2 is unusable while WiFi is on. |
 | Display | 2" TFT module (320x240, ST7789) | MOSI, SCK, CS, DC, RST, BL (6) | LVGL + TFT_eSPI or LovyanGFX. Module includes the encoder and KEY0 button. |
 | Input | EC11 encoder + KEY0 (on the TFT module) | A, B, SW, KEY0 (4) | |
 | Ambient climate | SHT41 | SDA, SCL (I2C) | Learning / laundry room climate |
 | Alerts | Passive buzzer module | 1 PWM GPIO | Needs LEDC tone. WiFi lost, broker lost, AC over threshold, UI clicks |
-| Battery monitor | On-board divider | GPIO3 | Already working (hello_battery sketch) |
 | Status LEDs | 4-6x WS2812B via SN74AHCT125N | 1 data GPIO | One per AC, colour by load; WiFi/broker state. 5 V supply. |
 
 Firmware design:
@@ -68,8 +75,8 @@ From the "Etiquetas para componentes ESP32" chat export (20 pages, complete).
 
 | Component | Notes | Role |
 |---|---|---|
-| LilyGO T-Energy-S3 | ESP32-S3, 16 MB flash, 18650 holder + charger | Main node (current setup). Already flashed with hello_battery. |
-| ESP32-S3-DevKitC-1 N16R8 | 16 MB flash, 8 MB OPI PSRAM, headers unsoldered | Alternative main node: more GPIO broken out, no battery needed at the panel. Decide at phase 3. |
+| ESP32-S3-DevKitC-1 N16R8 | 16 MB flash, 8 MB OPI PSRAM, headers unsoldered | **Main node.** More GPIO broken out, PSRAM for LVGL, no battery needed at the panel. |
+| LilyGO T-Energy-S3 | ESP32-S3, 16 MB flash, 18650 holder + charger | Spare / portable experiments. Used for the hello_battery sketch and toolchain setup. |
 | ESP32-C3 SuperMini (x4) | 4 MB flash | Room nodes (SHT41 + LD2410C + IR). |
 
 ### Sensing and measurement
@@ -118,11 +125,17 @@ From the "Etiquetas para componentes ESP32" chat export (20 pages, complete).
 | Step drill bits 3-12 / 4-12 / 4-20 mm | — | Enclosure holes for the jacks, TFT and encoder | Yes |
 | Transparent IP68 junction box, 175 x 125 x 75 mm | — | Enclosure for the main node. Clear lid lets the TFT and status LEDs show through without a cutout. | Yes |
 
+### Beginner kit contents worth noting
+
+PN2222 x5 (IR LED drivers), 10 µF x5 and 100 µF x5 electrolytics, 10k x10 and 100k x10
+resistors (bias dividers), 220 Ω x30 (LED series), active + passive buzzers, 4N35
+optocoupler, 74HC595 shift register, 10k potentiometer, tact buttons x10, LEDs, diodes,
+breadboard power supply module, jumper wires.
+
 ### Still missing
 
-- USB power supply for the panel node (5 V, 2 A, with a cable that can pass through a gland).
-- Cable glands for the enclosure (clamp leads and USB power), to keep the IP68 rating meaningful.
-- Verify the beginner kit includes NPN transistors (2N2222 / S8050) for the IR LED drivers.
+- Cable glands for the enclosure (clamp leads and USB power). Later.
+- USB power supplies and cables: on hand.
 
 ## Architecture
 
@@ -179,10 +192,14 @@ room/<name>/ac/state           (assumed state, retained)
 4. Add the MQTT integration pointing at `localhost:1883`.
 5. Tune recorder purge / excludes.
 
-## Current status (2026-10-23)
+## Current status (2026-11-04)
 
-- arduino-cli configured, esp32 core 3.3.12, `hello_battery` sketch compiles/uploads and
-  reports ~4.09 V on USB. Board options pinned in `hello_battery/sketch.yaml`.
+- arduino-cli configured, esp32 core 3.3.12. `hello_battery` (T-Energy-S3) compiles,
+  uploads and reports ~4.09 V on USB. Board options pinned in `hello_battery/sketch.yaml`.
+- Main node switched to the ESP32-S3-DevKitC-1 N16R8. Same FQBN options apply
+  (ESP32S3 Dev Module, CDC on boot, 16 MB flash, OPI PSRAM); the serial port name will
+  differ. Headers need soldering before first use.
+- All parts for phases 1-5 are on hand except cable glands.
 - Pi reflashed, Mosquitto running and reachable from the LAN, DuckDNS scripted
   (needs domain + token in `~/duckdns/duck.conf`).
 - Next: WiFi + MQTT publishing in the sketch (needs `hello_battery/secrets.h`), then
