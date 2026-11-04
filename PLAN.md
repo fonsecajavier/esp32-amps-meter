@@ -16,10 +16,10 @@ Single device: sensing + display.
 | Function | Part | Pins (suggested) | Notes |
 |---|---|---|---|
 | Current sensing | 4x SCT-013-030 clamps | GPIO4, 5, 6, 7 (ADC1) | 1 V RMS at 30 A. Each needs a mid-rail bias circuit (2 resistors + 1 capacitor). Avoid GPIO3 (battery divider). ADC2 is unusable while WiFi is on. |
-| Display | 320x240 TFT, SPI | MOSI, SCK, CS, DC, RST, BL (6) | LVGL + TFT_eSPI or LovyanGFX |
-| Input | Rotary encoder + push button | A, B, SW (3) | |
+| Display | 2" TFT module (320x240, likely ST7789) | MOSI, SCK, CS, DC, RST, BL (6) | LVGL + TFT_eSPI or LovyanGFX. Module includes the encoder and KEY0 button. |
+| Input | EC11 encoder + KEY0 (on the TFT module) | A, B, SW, KEY0 (4) | |
 | Ambient climate | SHT41 | SDA, SCL (I2C) | Learning / laundry room climate |
-| Alerts | Active buzzer | 1 GPIO | WiFi lost, broker lost, AC over threshold, UI clicks |
+| Alerts | Passive buzzer module | 1 PWM GPIO | Needs LEDC tone. WiFi lost, broker lost, AC over threshold, UI clicks |
 | Battery monitor | On-board divider | GPIO3 | Already working (hello_battery sketch) |
 
 Firmware design:
@@ -61,24 +61,66 @@ want to hand-code them. Nodes publish straight to the Pi broker — not via the 
 
 ## Component inventory (purchased)
 
-From the "Etiquetas para componentes ESP32" export (pages 9-11 missing, list may be incomplete).
+From the "Etiquetas para componentes ESP32" chat export (20 pages, complete).
 
-| Component | Interface | Fits where | Use it? |
+### Boards
+
+| Component | Notes | Role |
+|---|---|---|
+| LilyGO T-Energy-S3 | ESP32-S3, 16 MB flash, 18650 holder + charger | Main node (current setup). Already flashed with hello_battery. |
+| ESP32-S3-DevKitC-1 N16R8 | 16 MB flash, 8 MB OPI PSRAM, headers unsoldered | Alternative main node: more GPIO broken out, no battery needed at the panel. Decide at phase 3. |
+| ESP32-C3 SuperMini | 4 MB flash | Room nodes (SHT41 + LD2410C + IR). Quantity to confirm; 4 needed. |
+
+### Sensing and measurement
+
+| Component | Interface | Role | Use it? |
 |---|---|---|---|
-| Breadboard 400 pts | — | Phase 1 prototyping of the clamp bias circuit | Yes |
-| PJ-392A 3.5 mm stereo jacks (panel mount) | — | Clamp inputs: SCT-013 ships with a 3.5 mm plug. Need 4. | Yes |
-| KY-022 / VS1838B IR receiver | 1 digital pin | Capture the Samsung/Panasonic remotes to identify protocols (phase 4) | Yes |
-| SSD1306 OLED 0.96" 128x64 | I2C | Display for the C3 room nodes, or S3 prototyping before the TFT | Yes |
-| SH1107 OLED 128x128 | I2C | Same as above, larger; one of the two is spare | Maybe |
-| WS2812B 5 mm addressable LEDs (diffused) | 1 data pin, 5 V | Status LEDs on the S3: one per AC, colour by load. Also WiFi/broker state. | Yes (learning) |
-| SN74AHCT125N | DIP-14 | 3.3 V to 5 V level shifter for the WS2812B data line | Yes, with the LEDs |
-| DS3231SN RTC + AT24C32 EEPROM | I2C | Timestamps when WiFi/NTP is down; EEPROM for calibration constants (NVS also works) | Optional |
-| MicroSD reader | SPI, 3.3 V | Local buffering of readings while the broker is unreachable | Optional |
-| BH1750 / GY-30 light sensor | I2C | Auto-dim the TFT backlight; extra presence hint in rooms | Optional |
+| PJ-392A 3.5 mm stereo panel-mount jacks | — | Clamp inputs; SCT-013 ships with a 3.5 mm TRS plug. Need 4. | Yes |
+| TRRS 3.5 mm breakout board | — | Breadboard-friendly jack for phase 1 prototyping (TRS plug fits TRRS socket) | Yes, phase 1 |
+| Resistor kit, 820 pcs 1 %, 1/4 W, 10 Ω to 1 MΩ | — | Bias dividers for clamps (2x 10k or 100k per channel), IR LED series resistor, WS2812B data resistor | Yes |
+| Beginner kit: 830-pt breadboard, electrolytic caps, resistors, LEDs | — | 10 µF caps for the bias circuits; extra breadboard | Yes |
+| ADS1115 16-bit 4-ch ADC | I2C | Too slow for RMS current sampling (860 SPS total). Not for the clamps. Fine for slow signals if ever needed. | No (spare) |
+| SHT41 temperature/humidity | I2C | Room nodes, and one on the S3 for the laundry room | Yes |
+| LD2410C 24 GHz presence radar | UART | Room nodes | Yes |
+| BH1750 / GY-30 light sensor | I2C | Auto-dim the TFT backlight; extra presence hint | Optional |
 
-Not in the list (still needed): SCT-013-030 clamps, bias resistors/capacitors, 320x240 TFT,
-rotary encoder, active buzzer, SHT41, ESP32-C3 boards, LD2410C, IR LED + transistor.
-Confirm against the missing pages before ordering.
+### UI and feedback
+
+| Component | Interface | Role | Use it? |
+|---|---|---|---|
+| 2" TFT LCD module with EC11 rotary encoder + KEY0 push button (Estardyn) | SPI + 3 encoder pins + 1 button | The S3 display and input, in one module. Likely 320x240 ST7789; confirm driver on receipt. | Yes |
+| KY-040 rotary encoder, 20 PPR with push | 3 pins | Spare / second UI, redundant with the EC11 on the TFT module | Spare |
+| Passive buzzer module (low-level trigger) | 1 PWM pin | Alerts and UI clicks. Passive, so it needs a PWM tone (LEDC), not just HIGH/LOW. | Yes |
+| WS2812B 5 mm addressable LEDs, diffused, 5 V | 1 data pin | Per-AC status lights on the S3, WiFi/broker state | Yes (learning) |
+| SN74AHCT125N quad buffer | DIP-14 | 3.3 V to 5 V level shift for the WS2812B data line | Yes, with the LEDs |
+| SSD1306 OLED 0.96" 128x64 | I2C | Display for the C3 room nodes | Yes |
+| SH1107 OLED 128x128 | I2C | Same role, larger; spare | Spare |
+
+### IR
+
+| Component | Role | Use it? |
+|---|---|---|
+| KY-022 / VS1838B IR receiver | Capture the Samsung/Panasonic remotes to identify protocols | Yes |
+| IR LED 940 nm 5 mm emitter | Transmit AC commands from each room node. Needs an NPN transistor driver + series resistor. | Yes |
+
+### Storage, timing, misc
+
+| Component | Interface | Role | Use it? |
+|---|---|---|---|
+| DS3231SN RTC + AT24C32 EEPROM | I2C | Timestamps when WiFi/NTP is down; EEPROM for calibration (NVS also works) | Optional |
+| MicroSD reader | SPI, 3.3 V | Buffer readings while the broker is unreachable | Optional |
+| Perfboard, double-sided, 2x8 to 7x9 cm | — | Final soldered assembly of the clamp front-end | Yes |
+| Nylon standoffs M2 to M4 | — | Mounting boards in the enclosure | Yes |
+| Dupont wires 15 cm (M-M, M-F, F-F) | — | Prototyping | Yes |
+| Breadboard 400 pts | — | Prototyping | Yes |
+| Step drill bits 3-12 / 4-12 / 4-20 mm | — | Enclosure holes for the jacks, TFT and encoder | Yes |
+
+### Still missing
+
+- SCT-013-030 current clamps (x4). The whole project hinges on these.
+- NPN transistor (2N2222 or similar) per room node to drive the IR LED. Check whether the beginner kit includes any.
+- Enclosures and a USB power supply for the panel node.
+- Confirm C3 SuperMini quantity (need 4) and whether the TFT module driver is ST7789.
 
 ## Architecture
 
