@@ -156,8 +156,8 @@ def bias(N):
 
 def power(pins):
     wire([pins["3V3"], (pins["3V3"][0] - 40, pins["3V3"][1]), (BB_W + 40, 40), (cx(2), 40), hole(2, "+t")], RED)
-    wire([pins["GND"], (pins["GND"][0] - 60, pins["GND"][1]), (BB_W + 60, 20 + BB_H + 10), (cx(30), 20 + BB_H + 10), hole(30, "-b")], BLK)
-    wire([hole(29, "-b"), (cx(29), RAIL_BOT_M + 20), (cx(29) + 30, RAIL_BOT_M + 20), (cx(29) + 30, RAIL_TOP_M - 20), (cx(28), RAIL_TOP_M - 20), hole(28, "-t")], BLK)
+    # GND goes straight to the top − rail: that rail is where every GND on the board lands.
+    wire([pins["GND"], (pins["GND"][0] - 60, pins["GND"][1]), (BB_W + 60, RAIL_TOP_M), hole(30, "-t")], BLK)
 
 # ---------------------------------------------------------------- figures
 fig = sys.argv[2]
