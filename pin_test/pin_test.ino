@@ -32,6 +32,7 @@ void printPinList() {
     Serial.print("GPIO");
     Serial.print(TEST_PINS[i]);
     Serial.print(i < N - 1 ? ", " : "\n");
+    Serial.flush();                  // USB CDC buffer is small; don't drop the tail of the list
   }
   Serial.println("Skipped: GPIO19/20 (USB), GPIO35/36/37 (PSRAM), GPIO44 (UART RX).");
   Serial.println("GPIO0 is an input: jumper it to GND (or press BOOT) and watch for the message.");
