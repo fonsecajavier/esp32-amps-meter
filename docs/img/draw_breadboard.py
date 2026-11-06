@@ -93,6 +93,19 @@ def capacitor(pplus, pminus, label):
     text(x2, y2 + 17, "−", 13, "middle", "bold", "#444")
     text(x1, y1 + 17, "+", 13, "middle", "bold", "#444")
 
+def led(panode, pcathode, label="LED", color="#e53935"):
+    (x1, y1), (x2, y2) = panode, pcathode          # legs side by side, dome drawn below (into the gap)
+    mx, my = (x1 + x2) / 2, y1 + 28
+    add(f'<line x1="{x1}" y1="{y1}" x2="{x1}" y2="{my}" stroke="#999" stroke-width="2.5"/>')
+    add(f'<line x1="{x2}" y1="{y2}" x2="{x2}" y2="{my}" stroke="#999" stroke-width="2.5"/>')
+    add(f'<circle cx="{mx}" cy="{my}" r="14" fill="{color}" stroke="#7a1010" stroke-width="1.5" opacity="0.9"/>')
+    add(f'<rect x="{x2-2}" y="{my-14}" width="4" height="28" fill="#7a1010" opacity="0.8"/>')  # flat side = cathode
+    for x, y in (panode, pcathode):
+        add(f'<circle cx="{x}" cy="{y}" r="3.5" fill="#999" stroke="#222" stroke-width="1"/>')
+    text(x1 - 7, y1 - 9, "long leg (+)", 10, "end", "bold", "#444")
+    text(x2 + 7, y2 - 9, "short leg (−)", 10, "start", "bold", "#444")
+    text(mx + 22, my + 4, label, 12, "start", "bold")
+
 def jack(c0, name, color_tip):
     # TRRS breakout: 4 pins in row j, columns c0..c0+3: TIP, RING1, RING2, SLEEVE
     x1, x2 = cx(c0) - 14, cx(c0 + 3) + 14
@@ -105,35 +118,49 @@ def jack(c0, name, color_tip):
         text(x, y1 + 38 + 12, lab, 9, "middle", fill="#fff" if False else "#222")
     text((x1 + x2) / 2, y1 + 66, name, 11, "middle", "bold")
 
-def devkit(pins_used):
-    x, y, w, h = DK_X, 60, 230, 420
+def devkit(pins_used, full=False, skip=()):
+    x, y, w, h = DK_X, 60, 230, (470 if full else 420)
     add(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="8" fill="#1f2a44" stroke="#0d1526" stroke-width="2"/>')
     add(f'<rect x="{x+60}" y="{y+40}" width="{w-120}" height="90" fill="#8c8c8c" stroke="#555"/>')
     text(x + w / 2, y + 90, "ESP32-S3", 13, "middle", "bold", "#fff")
     text(x + w / 2, y + 25, "ESP32-S3-DevKitC-1", 13, "middle", "bold", "#fff")
     add(f'<rect x="{x+w/2-16}" y="{y+h-10}" width="32" height="14" fill="#333"/>')
     text(x + w / 2, y + h + 28, "USB", 11, "middle", fill="#444")
-    text(x + w / 2, y + h + 46, "header abridged: match labels on the board silkscreen", 10, "middle", fill="#666")
+    text(x + w / 2, y + h + 46, "labels as printed on the board" if full else "header abridged: match labels on the board silkscreen", 10, "middle", fill="#666")
     # left header pins (labels), we only draw the ones we use plus a few neighbours
     pos = {}
-    left = ["3V3", "3V3", "RST", "GPIO4", "GPIO5", "GPIO6", "GPIO7", "GPIO15", "GPIO16", "GPIO17", "GND"]
-    right = ["GND", "TX", "RX", "GPIO1", "GPIO2", "GPIO42", "GPIO41", "GPIO40", "GPIO39", "GPIO38", "GND"]
+    if full:
+        left = ["3V3", "3V3", "RST", "GPIO4", "GPIO5", "GPIO6", "GPIO7", "GPIO15", "GPIO16", "GPIO17", "GPIO18",
+                "GPIO8", "GPIO3", "GPIO46", "GPIO9", "GPIO10", "GPIO11", "GPIO12", "GPIO13", "GPIO14", "5V", "GND"]
+        right = ["GND", "TX (43)", "RX (44)", "GPIO1", "GPIO2", "GPIO42", "GPIO41", "GPIO40", "GPIO39", "GPIO38", "GPIO37",
+                 "GPIO36", "GPIO35", "GPIO0", "GPIO45", "GPIO48", "GPIO47", "GPIO21", "GPIO20", "GPIO19", "GND", "GND"]
+        y0, pitch = y + 50, 18
+    else:
+        left = ["3V3", "3V3", "RST", "GPIO4", "GPIO5", "GPIO6", "GPIO7", "GPIO15", "GPIO16", "GPIO17", "GND"]
+        right = ["GND", "TX", "RX", "GPIO1", "GPIO2", "GPIO42", "GPIO41", "GPIO40", "GPIO39", "GPIO38", "GND"]
+        y0, pitch = y + 160, 24
+    def style(lab):
+        if lab in skip: return "bold", "#ff8a65"
+        if lab in pins_used: return "bold", "#fff"
+        return "normal", "#aaa"
     for i, lab in enumerate(left):
-        py = y + 160 + i * 24
+        py = y0 + i * pitch
+        wt, col = style(lab)
         add(f'<rect x="{x-6}" y="{py-4}" width="12" height="8" fill="#d4af37"/>')
-        text(x + 12, py + 4, lab, 10, "start", "bold" if lab in pins_used else "normal", "#fff" if lab in pins_used else "#aaa")
+        text(x + 12, py + 4, lab, 10, "start", wt, col)
         pos.setdefault(lab, (x - 6, py))
     for i, lab in enumerate(right):
-        py = y + 160 + i * 24
+        py = y0 + i * pitch
+        wt, col = style(lab)
         add(f'<rect x="{x+w-6}" y="{py-4}" width="12" height="8" fill="#d4af37"/>')
-        text(x + w - 12, py + 4, lab, 10, "end", "bold" if lab in pins_used else "normal", "#fff" if lab in pins_used else "#aaa")
+        text(x + w - 12, py + 4, lab, 10, "end", wt, col)
         pos.setdefault(lab, (x + w + 6, py))
     return pos
 
 def legend(items, y):
     x = 40
     for color, label in items:
-        add(f'<rect x="{x}" y="{y-10}" width="26" height="8" rx="3" fill="{color}"/>')
+        add(f'<rect x="{x}" y="{y-10}" width="26" height="8" rx="3" fill="{color}" stroke="{"#333" if color == "#fff" else "none"}"/>')
         text(x + 34, y, label, 12)
         x += 34 + len(label) * 7 + 30
 
@@ -163,7 +190,29 @@ def power(pins):
 fig = sys.argv[2]
 breadboard()
 
-if fig == "1":
+if fig == "0":
+    SKIP = {"GPIO19", "GPIO20", "GPIO35", "GPIO36", "GPIO37", "RX (44)"}
+    TEST = {f"GPIO{n}" for n in [1,2,3,4,5,6,7,8,9,10,11,12,13,14,15,16,17,18,21,38,39,40,41,42,45,46,47,48]} | {"TX (43)", "GND", "GPIO0"}
+    pins = devkit(TEST, full=True, skip=SKIP)
+    # GND to the top − rail
+    wire([pins["GND"], (pins["GND"][0] - 60, pins["GND"][1]), (BB_W + 60, RAIL_TOP_M), hole(30, "-t")], BLK)
+    # probe -> 220 Ω -> LED -> − rail
+    resistor(hole(10, "c"), hole(14, "c"), "220 Ω", bands=("#d00", "#d00", "#8B4513", "#d4af37"))
+    led(hole(14, "e"), hole(15, "e"))
+    wire([hole(15, "a"), hole(15, "-t")], BLK)
+    px, py = BB_W + 70, ROW_Y["a"] - 22
+    wire([hole(10, "a"), (cx(10), py), (px, py)], ORG)
+    # dashed "touch here" arrow to the header
+    tx, ty = pins["GPIO4"][0] - 14, pins["GPIO4"][1]
+    add(f'<line x1="{px}" y1="{py}" x2="{tx}" y2="{ty}" stroke="{ORG}" stroke-width="3" stroke-dasharray="7,5"/>')
+    add(f'<polygon points="{tx+12},{ty} {tx-2},{ty-7} {tx-2},{ty+7}" fill="{ORG}"/>')
+    text(cx(16), py - 9, "probe wire: touch its free end to one header pin at a time", 11, "start", "bold", "#b25a00")
+    note(cx(2), ROW_Y["g"] + 4, ["How to test", "1. Flash pin_test, open the serial monitor (115200).", "2. Every test pin blinks. Touch the probe to a pin:", "   LED blinks = that pin is soldered.", "3. LED never blinks on a white pin = cold joint, reflow it.", "4. GPIO0: jumper it to GND, serial prints a message."], 400)
+    note(W - 440, BB_H + 110, ["Pins to skip (orange on the board)", "GPIO19/20: USB data = your serial console.", "GPIO35/36/37: PSRAM bus. Never touch with 3V3 or GND.", "RX (44): driven by the USB-UART chip.", "3V3 and 5V: power, not GPIO. Don't probe them."], 420)
+    header("Step 0 — Header pin test", "One LED, one resistor, one probe wire. Confirms every soldered pin works before the clamp circuit.")
+    legend([(BLK, "GND"), (ORG, "probe"), ("#fff", "white label = test it"), ("#ff8a65", "orange label = skip")], BB_H + 140)
+
+elif fig == "1":
     pins = devkit({"3V3", "GND"})
     bias(12); power(pins)
     mx, my = hole(12, "c"); gx, gy = hole(20, "-t")

@@ -192,15 +192,17 @@ room/<name>/ac/state           (assumed state, retained)
 4. Add the MQTT integration pointing at `localhost:1883`.
 5. Tune recorder purge / excludes.
 
-## Current status (2026-11-04)
+## Current status (2026-11-06)
 
 - arduino-cli configured, esp32 core 3.3.12. `hello_battery` (T-Energy-S3) compiles,
   uploads and reports ~4.09 V on USB. Board options pinned in `hello_battery/sketch.yaml`.
 - Main node switched to the ESP32-S3-DevKitC-1 N16R8. Same FQBN options apply
   (ESP32S3 Dev Module, CDC on boot, 16 MB flash, OPI PSRAM); the serial port name will
-  differ. Headers need soldering before first use.
+  differ. Headers soldered 2026-11-06; verify them with `pin_test` (docs/pin-test.md)
+  before building the clamp circuit.
 - All parts for phases 1-5 are on hand except cable glands.
 - Pi reflashed, Mosquitto running and reachable from the LAN, DuckDNS scripted
   (needs domain + token in `~/duckdns/duck.conf`).
-- Next: WiFi + MQTT publishing in the sketch (needs `hello_battery/secrets.h`), then
-  HA on the Pi.
+- Phase 1 sketch (`ac_monitor`) and breadboard diagrams (docs/clamp-circuit.md) ready.
+- Next: run `pin_test`, then build step 1-2 of the clamp circuit, fill
+  `ac_monitor/secrets.h`, flash, check `energy/#` on the broker. Then HA on the Pi.

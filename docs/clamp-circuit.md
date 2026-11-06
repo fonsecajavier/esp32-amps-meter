@@ -28,7 +28,7 @@ The DevKitC-1 is off the breadboard, connected with male-to-female Dupont wires,
 its header rows are too wide to leave usable holes on a 400-point board. The pin header
 in the pictures is abridged; match the labels printed on the board.
 
-To regenerate the PNGs: `python3 img/draw_breadboard.py out.svg <1|2|3>` and render the
+To regenerate the PNGs: `python3 img/draw_breadboard.py out.svg <0|1|2|3>` and render the
 SVG (headless Chrome: `--headless=new --screenshot --window-size=1340,806`).
 
 ## Schematic
