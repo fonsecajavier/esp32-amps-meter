@@ -1,7 +1,49 @@
-# Step 0 — Header pin test (one LED)
+# Step 0 — Header pin test
 
 Checks every pin you just soldered on the ESP32-S3-DevKitC-1 N16R8 before building
-anything else. One LED, one 220 Ω resistor, two jumper wires.
+anything else. Two ways, both in the `pin_test` sketch:
+
+- **Touch mode** (default): one jumper wire from GND, no breadboard. Touch a pin, its
+  name prints in the serial monitor.
+- **LED modes**: one LED and a resistor on the breadboard, the LED blinks on the pin you
+  probe. Useful if you want to see it with your eyes instead of reading text.
+
+## Flash and open the monitor
+
+Plug the board into the port labelled **USB** (not **UART**). It shows up as
+`/dev/cu.usbmodem1201`, already set in `pin_test/sketch.yaml`.
+
+```sh
+arduino-cli compile --upload pin_test
+arduino-cli monitor -p /dev/cu.usbmodem1201 -c baudrate=115200   # Ctrl+C to quit
+```
+
+Quit the monitor before uploading again, otherwise the port is busy. On a brand-new
+board the first upload may fail with "No serial data received": hold BOOT, tap RST,
+release BOOT, upload again, then tap RST. After that, uploads auto-reset on their own.
+
+## Touch mode (default)
+
+1. Put one end of a jumper in any **GND** pin of the DevKit. Leave the other end free.
+2. Touch the free end to a header pin. The monitor prints:
+
+```
+GPIO4  <-- touched (LOW)
+GPIO4  released
+```
+
+- Nothing prints on a pin from the test list: cold joint. Reheat that pin with a bit of
+  flux until the solder flows onto both the pad and the pin.
+- One touch prints two names: those pins are bridged with solder. Look at the joints
+  with a magnifier and wick off the bridge.
+- GPIO0 also prints when you press BOOT. Same thing electrically.
+
+Every test pin is an input with its internal pull-up on, so touching it to GND is
+harmless. Don't touch the probe to 3V3 or 5V: that shorts the supply to GND.
+
+## LED modes (optional)
+
+Press `b` in the monitor for BLINK, `s` for SEQUENCE, `t` to go back to touch.
 
 ![Step 0](img/00-pin-test.png)
 
@@ -28,22 +70,7 @@ anything else. One LED, one 220 Ω resistor, two jumper wires.
 
 If the LED is in backwards nothing breaks; it just never lights. Flip it.
 
-## Flash
-
-Plug the board into the port labelled **USB** (not **UART**), then:
-
-```sh
-arduino-cli board list                       # note the /dev/cu.usbmodem* port
-# put that port in pin_test/sketch.yaml (default_port) or pass -p below
-arduino-cli compile --upload pin_test -p /dev/cu.usbmodemXXXX
-```
-
-Open the serial monitor at 115200. Arduino IDE's monitor is fine. Close it before
-uploading again, otherwise the port is busy.
-
-## Test
-
-**All-blink mode (default).** Every test pin toggles together, twice a second. Touch
+**BLINK mode.** Every test pin toggles together, twice a second. Touch
 the probe to one header pin at a time:
 
 - LED blinks: that pin is soldered.
@@ -51,10 +78,7 @@ the probe to one header pin at a time:
   flux until the solder flows onto both the pad and the pin.
 - Probing a pin and the LED stays **on**: see sequence mode below.
 
-**GPIO0** is special (BOOT button, strapping). It's an input in this sketch. Touch a
-jumper from GPIO0 to GND, or press BOOT: the serial monitor prints a message.
-
-**Sequence mode.** Type any character in the serial monitor and send it. Now pins go
+**Sequence mode.** Press `s`. Now pins go
 HIGH one at a time, one second each, and the name is printed. The LED on a pin must light
 *only* when its name is printed. If it also lights on the neighbour's turn, two pins are
 bridged by solder: look at the joints with a magnifier and wick off the bridge.
