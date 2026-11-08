@@ -163,6 +163,10 @@ void setup() {
   tft.init(240, 320);                // panel is 240 wide x 320 tall in portrait
   tft.setSPISpeed(40000000);
   tft.setRotation(1);                // landscape, 320x240
+  // Fill test: red, green, blue, black, white, 200 ms each. If the colours come out in a
+  // different order (e.g. red shows as cyan) the panel wants inverted colours.
+  const uint16_t fills[] = { 0xF800, 0x07E0, 0x001F, 0x0000, 0xFFFF };
+  for (uint16_t c : fills) { tft.fillScreen(c); delay(200); }
   tft.fillScreen(C_BG);
   delay(1500);                       // give the USB CDC port a moment to come up
   Serial.println();
