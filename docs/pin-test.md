@@ -93,12 +93,12 @@ verified working 2026-11-08.
 |---|---|---|
 | VDD | 3V3 | Supply |
 | GND | GND | |
-| SCL / SCK | GPIO12 | SPI clock |
-| SDA / MOSI | GPIO11 | SPI data |
-| CS | GPIO10 | Chip select (skip if the module has no CS pin) |
-| DC / RS | GPIO15 | Data/command |
-| RES / RST | GPIO16 | Reset |
-| BLK / BL | GPIO17 | Backlight, driven HIGH |
+| SCL | GPIO12 | SPI clock |
+| SDA | GPIO11 | SPI data (MOSI) |
+| CS | GPIO10 | Chip select |
+| DC | GPIO15 | Data/command |
+| RES | GPIO16 | Reset |
+| BLK | GPIO17 | Backlight, driven HIGH |
 | TRA | GPIO13 | Encoder track A |
 | TRB | GPIO14 | Encoder track B |
 | PSH | GPIO18 | Encoder push |

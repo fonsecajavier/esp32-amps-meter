@@ -20,13 +20,13 @@
 #include <Adafruit_ST7789.h>
 #include <SPI.h>
 
-// ---- TFT wiring (ST7789 240x320, SPI). Match the labels on the module. ----
-#define TFT_SCK   12   // SCL / SCK
-#define TFT_MOSI  11   // SDA / MOSI
-#define TFT_CS    10   // CS   (if the module has no CS pin, leave this GPIO unused)
-#define TFT_DC    15   // DC / RS
-#define TFT_RST   16   // RES / RST
-#define TFT_BL    17   // BLK / BL backlight (HIGH = on)
+// ---- TFT wiring (ST7789 240x320, SPI). Module pin labels in the comments. ----
+#define TFT_SCK   12   // module pin SCL
+#define TFT_MOSI  11   // module pin SDA
+#define TFT_CS    10   // module pin CS
+#define TFT_DC    15   // module pin DC
+#define TFT_RST   16   // module pin RES
+#define TFT_BL    17   // module pin BLK (backlight, HIGH = on)
 // VDD -> 3V3, GND -> GND   (labels as printed on the Estardyn module)
 
 // ---- Encoder + KEY0 on the TFT module. All read with the internal pull-up, so the
