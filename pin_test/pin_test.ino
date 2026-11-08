@@ -45,8 +45,8 @@ void setAllOutput(int level) {
   }
 }
 
-void setAllInput() {
-  for (int i = 0; i < N; i++) pinMode(TEST_PINS[i], INPUT_PULLUP);
+void setAllInput(int pull = INPUT_PULLUP) {
+  for (int i = 0; i < N; i++) pinMode(TEST_PINS[i], pull);
 }
 
 void enterMode(Mode m) {
@@ -61,7 +61,7 @@ void enterMode(Mode m) {
       Serial.println("Mode: BLINK. All test pins toggle together; probe each pin with the LED.");
       break;
     case SEQUENCE:
-      setAllInput();
+      setAllInput(INPUT_PULLDOWN);
       Serial.println("Mode: SEQUENCE. One pin HIGH at a time, 1 s each. LED must light only on the printed pin.");
       break;
   }
@@ -131,7 +131,9 @@ void loopSequence() {
   static unsigned long t = 0;
   if (millis() - t < 1000) return;
   t = millis();
-  setAllInput();                     // park the others as inputs so a bridge shows up
+  // Park the others as inputs so a bridge shows up. Pull-DOWN, not pull-up: the ~45 k
+  // internal pull-up leaks enough current to make an efficient LED glow faintly.
+  setAllInput(INPUT_PULLDOWN);
   pinMode(TEST_PINS[idx], OUTPUT);
   digitalWrite(TEST_PINS[idx], HIGH);
   Serial.print("GPIO"); Serial.print(TEST_PINS[idx]); Serial.println(" HIGH");
