@@ -28,6 +28,9 @@
 // VCC -> 3V3, GND -> GND
 
 Adafruit_ST7789 tft(&SPI, TFT_CS, TFT_DC, TFT_RST);
+// Frame buffer: everything is drawn here (320x240x2 = 150 KB of RAM), then pushed to the
+// panel in one SPI burst, so the screen updates in one go instead of a visible crawl.
+GFXcanvas16 canvas(320, 240);
 
 // Pins the display uses are left out of the test list while the TFT is attached.
 const int TEST_PINS[] = {
@@ -43,6 +46,8 @@ const int N = sizeof(TEST_PINS) / sizeof(TEST_PINS[0]);
 
 enum Mode { TOUCH, BLINK, SEQUENCE };
 Mode mode = TOUCH;
+
+void flush() { tft.drawRGBBitmap(0, 0, canvas.getBuffer(), 320, 240); }
 
 // ---------------------------------------------------------------- colours (RGB565)
 #define C_BG      0x0000
@@ -66,32 +71,38 @@ Line lines[LINES];
 int lineCount = 0;
 String lastPin = "";
 
+bool beat = false;                 // blink-mode heartbeat dot
+
 void drawHeader() {
-  tft.fillRect(0, 0, 320, HDR_H, C_HEADER);
-  tft.setTextSize(2); tft.setTextColor(C_TITLE, C_HEADER);
-  tft.setCursor(6, 6); tft.print("PIN TEST");
+  canvas.fillRect(0, 0, 320, HDR_H, C_HEADER);
+  canvas.setTextSize(2); canvas.setTextColor(C_TITLE, C_HEADER);
+  canvas.setCursor(6, 6); canvas.print("PIN TEST");
   // mode badge
   const char* name = mode == TOUCH ? "TOUCH" : mode == BLINK ? "BLINK" : "SEQ";
   uint16_t col = mode == TOUCH ? C_TOUCH : mode == BLINK ? C_BLINK : C_SEQ;
   int w = strlen(name) * 12 + 12;
-  tft.fillRoundRect(120, 4, w, 20, 4, col);
-  tft.setTextColor(C_BG, col); tft.setCursor(126, 6); tft.print(name);
+  canvas.fillRoundRect(120, 4, w, 20, 4, col);
+  canvas.setTextColor(C_BG, col); canvas.setCursor(126, 6); canvas.print(name);
+  if (mode == BLINK) canvas.fillCircle(310, 14, 6, beat ? C_BLINK : C_HEADER);
   // last touched pin, big and green on the right
   if (lastPin.length()) {
-    tft.setTextColor(C_OK, C_HEADER);
-    tft.setCursor(320 - 6 - lastPin.length() * 12, 6); tft.print(lastPin);
+    canvas.setTextColor(C_OK, C_HEADER);
+    canvas.setCursor(320 - 6 - lastPin.length() * 12, 6); canvas.print(lastPin);
   }
 }
 
 void drawLog() {
-  tft.fillRect(0, HDR_H, 320, 240 - HDR_H, C_BG);
-  tft.setTextSize(2);
+  canvas.fillRect(0, HDR_H, 320, 240 - HDR_H, C_BG);
+  canvas.setTextSize(2);
   for (int i = 0; i < lineCount; i++) {
-    tft.setTextColor(lines[i].c, C_BG);
-    tft.setCursor(4, HDR_H + 4 + i * LINE_H);
-    tft.print(lines[i].s);
+    canvas.setTextColor(lines[i].c, C_BG);
+    canvas.setCursor(4, HDR_H + 4 + i * LINE_H);
+    canvas.print(lines[i].s);
   }
 }
+
+// Redraw the whole frame in RAM and push it once.
+void render() { drawHeader(); drawLog(); flush(); }
 
 void pushLine(const String& s, uint16_t c) {
   if (lineCount == LINES) {
@@ -114,7 +125,7 @@ void logLine(const String& s, uint16_t c = C_TEXT) {
     rest.trim();
   }
   pushLine(rest, c);
-  drawLog();
+  render();
 }
 
 // ---------------------------------------------------------------- pins
@@ -153,7 +164,6 @@ void enterMode(Mode m) {
       logLine("Mode: SEQUENCE. One pin HIGH at a time, 1 s each.", C_INFO);
       break;
   }
-  drawHeader();
 }
 
 void setup() {
@@ -167,7 +177,7 @@ void setup() {
   // different order (e.g. red shows as cyan) the panel wants inverted colours.
   const uint16_t fills[] = { 0xF800, 0x07E0, 0x001F, 0x0000, 0xFFFF };
   for (uint16_t c : fills) { tft.fillScreen(c); delay(200); }
-  tft.fillScreen(C_BG);
+  canvas.fillScreen(C_BG);
   delay(1500);                       // give the USB CDC port a moment to come up
   Serial.println();
   logLine("=== ESP32-S3-DevKitC-1 pin test ===", C_TITLE);
@@ -202,7 +212,7 @@ void loopTouch() {
       if (++count[i] >= 3) {
         stable[i] = v; count[i] = 0;
         String name = "GPIO" + String(TEST_PINS[i]);
-        if (v == LOW) { lastPin = name; drawHeader(); }
+        if (v == LOW) lastPin = name;
         logLine(name + (v == LOW ? "  <-- touched (LOW)" : "  released"), v == LOW ? C_OK : C_DIM);
       }
     } else count[i] = 0;
@@ -222,8 +232,8 @@ void loopBlink() {
   t = millis();
   on = !on;
   for (int i = 0; i < N; i++) digitalWrite(TEST_PINS[i], on ? HIGH : LOW);
-  // little heartbeat dot in the header so you can see the blink rhythm on screen
-  tft.fillCircle(310, 14, 6, on ? C_BLINK : C_HEADER);
+  beat = on;                         // heartbeat dot in the header follows the LED
+  render();
 }
 
 void loopSequence() {
@@ -237,7 +247,6 @@ void loopSequence() {
   pinMode(TEST_PINS[idx], OUTPUT);
   digitalWrite(TEST_PINS[idx], HIGH);
   lastPin = "GPIO" + String(TEST_PINS[idx]);
-  drawHeader();
   logLine(lastPin + " HIGH", C_WARN);
   idx = (idx + 1) % N;
   if (idx == 0) logLine("--- cycle done ---", C_DIM);
