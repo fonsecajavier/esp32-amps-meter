@@ -51,7 +51,7 @@ const int N = sizeof(TEST_PINS) / sizeof(TEST_PINS[0]);
 // Skipped on purpose:
 //   GPIO19, 20   native USB D-/D+: the serial console you are reading.
 //   GPIO35-37    wired to the 8 MB OPI PSRAM on the N16R8. Never drive or short them.
-//   GPIO43, 44   UART0 TX/RX to the CP2102: the log also goes out the "UART" USB port.
+//   GPIO43, 44   UART0 TX/RX to the CH343: the log also goes out the "UART" USB port.
 //   GPIO10-12, 15-17   the TFT.   GPIO13, 14, 18, 21   encoder + KEY0.
 
 enum Mode { TOUCH, BLINK, SEQUENCE };
@@ -135,7 +135,7 @@ void pushLine(const String& s, Kind k) {
 // Print to serial, and to the TFT wrapped at COLS characters (breaking on spaces).
 void logLine(const String& s, Kind k = K_TEXT) {
   Serial.println(s);   Serial.flush();    // USB port (native CDC)
-  Serial0.println(s);  Serial0.flush();   // UART port (CP2102), survives resets and uploads
+  Serial0.println(s);  Serial0.flush();   // UART port (CH343), survives resets and uploads
   String rest = s;
   while (rest.length() > COLS) {
     int cut = rest.lastIndexOf(' ', COLS);
@@ -195,7 +195,7 @@ void setTheme(const Theme* t) {
 
 void setup() {
   Serial.begin(115200);              // USB port
-  Serial0.begin(115200);             // UART port (GPIO43/44 -> CP2102)
+  Serial0.begin(115200);             // UART port (GPIO43/44 -> CH343)
   pinMode(TFT_BL, OUTPUT); digitalWrite(TFT_BL, HIGH);
   pinMode(ENC_A, INPUT_PULLUP); pinMode(ENC_B, INPUT_PULLUP);
   pinMode(ENC_SW, INPUT_PULLUP); pinMode(KEY0, INPUT_PULLUP);

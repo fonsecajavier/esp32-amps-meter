@@ -18,7 +18,7 @@ DevKitC-1 N16R8 pin notes:
 - GPIO35, 36, 37 are taken by the OPI PSRAM. Do not use.
 - GPIO0, 3, 45, 46 are strapping pins; GPIO19/20 are native USB. Avoid for I/O.
 - ADC1 = GPIO1 to GPIO10 (usable with WiFi on). ADC2 is not.
-- Two USB ports: "UART" (CP2102) and "USB" (native). With USB CDC On Boot enabled the
+- Two USB ports: "UART" (CH343) and "USB" (native). With USB CDC On Boot enabled the
   serial console is on the native port; either port can flash.
 
 | Function | Part | Pins (suggested) | Notes |

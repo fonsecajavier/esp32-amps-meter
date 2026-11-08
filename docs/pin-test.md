@@ -22,7 +22,8 @@ Quit the monitor before uploading again, otherwise the port is busy. On a brand-
 board the first upload may fail with "No serial data received": hold BOOT, tap RST,
 release BOOT, upload again, then tap RST. After that, uploads auto-reset on their own.
 
-The log goes out both USB ports. With a second cable in the port labelled **UART**, run
+The log goes out both USB ports. With a second cable in the port labelled **UART** (shows up as
+`/dev/cu.usbmodem5D280948621`), run
 `tools/monitor.sh uart` in one terminal and flash over the USB port with
 `tools/flash.sh pin_test` in another: that monitor never has to close, and it also shows
 the ROM boot messages and crash dumps. With one cable, `tools/monitor.sh` reconnects on
@@ -43,6 +44,10 @@ GPIO4  released
 - One touch prints two names: those pins are bridged with solder. Look at the joints
   with a magnifier and wick off the bridge.
 - GPIO0 also prints when you press BOOT. Same thing electrically.
+- Don't leave the probe resting on GPIO0 (right header, between GPIO35 and GPIO45). GPIO0
+  low during a reset puts the chip in download mode and the sketch never starts. The
+  symptom is a boot line saying `boot:0x22 (DOWNLOAD(USB/UART0))` on the UART port, or a
+  silent board. Move the wire, press RST.
 
 Every test pin is an input with its internal pull-up on, so touching it to GND is
 harmless. Don't touch the probe to 3V3 or 5V: that shorts the supply to GND.
@@ -128,7 +133,7 @@ out of the test list while the module is attached.
 |---|---|
 | GPIO19, GPIO20 | Native USB D−/D+. That's the serial console you're reading. |
 | GPIO35, 36, 37 | Wired to the 8 MB OPI PSRAM on the N16R8. Driving them or shorting them crashes the board. Never connect anything here. |
-| TX/RX (GPIO43/44) | UART0 to the CP2102 chip: the log's second output. |
+| TX/RX (GPIO43/44) | UART0 to the CH343 chip: the log's second output. |
 | GPIO10-18, 21 | Used by the TFT module (see above). Remove the module and put them back in `TEST_PINS[]` to test them. |
 | 3V3, 5V, RST | Power and reset, not GPIO. Don't probe 3V3 or 5V with the LED probe: nothing dangerous happens (the resistor limits current) but it tells you nothing. |
 
