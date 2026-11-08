@@ -1,6 +1,7 @@
 // pin_test: check every soldered header pin of the ESP32-S3-DevKitC-1 N16R8.
 // Everything printed to the serial monitor is also shown on the 2" ST7789 TFT (optional:
-// the sketch runs fine with no screen attached).
+// the sketch runs fine with no screen attached). The encoder on the TFT module switches
+// test modes, KEY0 toggles dark/light theme.
 //
 // TOUCH mode (default, no breadboard needed):
 //   One jumper wire from any GND pin, other end free. Every test pin is an input with its
@@ -12,7 +13,8 @@
 //   BLINK: all pins toggle together. Touch the probe to a pin: LED blinks = pin OK.
 //   SEQUENCE: one pin HIGH at a time, 1 s each, name printed. For spotting bridges.
 //
-// Keys in the serial monitor:  t = touch   b = blink   s = sequence
+// Controls:  encoder turn = next/previous mode   encoder push = clear the log
+//            KEY0 = dark/light theme             serial keys: t / b / s, c = clear
 
 #include <Adafruit_GFX.h>
 #include <Adafruit_ST7789.h>
@@ -25,77 +27,95 @@
 #define TFT_DC    15   // DC / RS
 #define TFT_RST   16   // RES / RST
 #define TFT_BL    17   // BLK / BL backlight (HIGH = on)
-// VCC -> 3V3, GND -> GND
+// VDD -> 3V3, GND -> GND
+
+// ---- Encoder + KEY0 on the TFT module. All read with the internal pull-up, so the
+// module's switches are expected to connect to GND when active. ----
+#define ENC_A     13   // encoder A (CLK)
+#define ENC_B     14   // encoder B (DT)
+#define ENC_SW    18   // encoder push
+#define KEY0      21   // KEY0 button
+#define STEPS_PER_DETENT 4   // EC11: usually 4 signal edges per click. Set 2 if one click = 2 steps.
 
 Adafruit_ST7789 tft(&SPI, TFT_CS, TFT_DC, TFT_RST);
 // Frame buffer: everything is drawn here (320x240x2 = 150 KB of RAM), then pushed to the
 // panel in one SPI burst, so the screen updates in one go instead of a visible crawl.
 GFXcanvas16 canvas(320, 240);
 
-// Pins the display uses are left out of the test list while the TFT is attached.
+// Pins the display and the encoder use are left out of the test list.
 const int TEST_PINS[] = {
-  0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 13, 14, 18,
-  21, 38, 39, 40, 41, 42, 43, 45, 46, 47, 48
+  0, 1, 2, 3, 4, 5, 6, 7, 8, 9,
+  38, 39, 40, 41, 42, 43, 45, 46, 47, 48
 };
 const int N = sizeof(TEST_PINS) / sizeof(TEST_PINS[0]);
 // Skipped on purpose:
 //   GPIO19, 20   native USB D-/D+: the serial console you are reading.
 //   GPIO35-37    wired to the 8 MB OPI PSRAM on the N16R8. Never drive or short them.
 //   GPIO44       UART0 RX, driven by the CP2102 chip. Not ours.
-//   GPIO10-12, 15-17   the TFT (above).
+//   GPIO10-12, 15-17   the TFT.   GPIO13, 14, 18, 21   encoder + KEY0.
 
 enum Mode { TOUCH, BLINK, SEQUENCE };
 Mode mode = TOUCH;
+const int MODES = 3;
 
-void flush() { tft.drawRGBBitmap(0, 0, canvas.getBuffer(), 320, 240); }
+// ---------------------------------------------------------------- themes (RGB565)
+enum Kind { K_TEXT, K_DIM, K_TITLE, K_OK, K_WARN, K_BAD, K_INFO };
+struct Theme { const char* name; uint16_t bg, header, title, text, dim, ok, warn, bad, info; };
+const Theme DARK  = { "dark",  0x0000, 0x0A5F, 0xFFFF, 0xC618, 0x7BEF, 0x07E0, 0xFD20, 0xF800, 0x07FF };
+const Theme LIGHT = { "light", 0xFFFF, 0x2C9F, 0xFFFF, 0x2104, 0x8410, 0x0400, 0xC300, 0xB000, 0x0410 };
+const Theme* th = &DARK;
+const uint16_t C_BLINK = 0xFFE0;   // yellow badge/heartbeat, readable on both themes
+const uint16_t C_SEQ   = 0xFD20;
 
-// ---------------------------------------------------------------- colours (RGB565)
-#define C_BG      0x0000
-#define C_HEADER  0x0A5F           // deep blue
-#define C_TITLE   0xFFFF
-#define C_TEXT    0xC618           // light grey
-#define C_DIM     0x7BEF           // grey
-#define C_OK      0x07E0           // green
-#define C_WARN    0xFD20           // orange
-#define C_BAD     0xF800           // red
-#define C_INFO    0x07FF           // cyan
-#define C_TOUCH   0x07E0
-#define C_BLINK   0xFFE0           // yellow
-#define C_SEQ     0xFD20
+uint16_t col(Kind k) {
+  switch (k) {
+    case K_TITLE: return th->title;
+    case K_DIM:   return th->dim;
+    case K_OK:    return th->ok;
+    case K_WARN:  return th->warn;
+    case K_BAD:   return th->bad;
+    case K_INFO:  return th->info;
+    default:      return th->text;
+  }
+}
 
 // ---------------------------------------------------------------- TFT log
 // Landscape 320x240. Header 28 px, then 13 lines of size-2 text (16 px each, 26 chars).
 const int HDR_H = 28, LINE_H = 16, LINES = 13, COLS = 26;
-struct Line { String s; uint16_t c; };
+struct Line { String s; Kind k; };
 Line lines[LINES];
 int lineCount = 0;
 String lastPin = "";
-
 bool beat = false;                 // blink-mode heartbeat dot
 
+// First function in the file: keep every type definition above this line (Arduino inserts
+// its auto-generated prototypes here).
+void flush() { tft.drawRGBBitmap(0, 0, canvas.getBuffer(), 320, 240); }
+
+
 void drawHeader() {
-  canvas.fillRect(0, 0, 320, HDR_H, C_HEADER);
-  canvas.setTextSize(2); canvas.setTextColor(C_TITLE, C_HEADER);
+  canvas.fillRect(0, 0, 320, HDR_H, th->header);
+  canvas.setTextSize(2); canvas.setTextColor(th->title, th->header);
   canvas.setCursor(6, 6); canvas.print("PIN TEST");
   // mode badge
   const char* name = mode == TOUCH ? "TOUCH" : mode == BLINK ? "BLINK" : "SEQ";
-  uint16_t col = mode == TOUCH ? C_TOUCH : mode == BLINK ? C_BLINK : C_SEQ;
+  uint16_t c = mode == TOUCH ? 0x07E0 : mode == BLINK ? C_BLINK : C_SEQ;
   int w = strlen(name) * 12 + 12;
-  canvas.fillRoundRect(120, 4, w, 20, 4, col);
-  canvas.setTextColor(C_BG, col); canvas.setCursor(126, 6); canvas.print(name);
-  if (mode == BLINK) canvas.fillCircle(310, 14, 6, beat ? C_BLINK : C_HEADER);
-  // last touched pin, big and green on the right
+  canvas.fillRoundRect(120, 4, w, 20, 4, c);
+  canvas.setTextColor(0x0000, c); canvas.setCursor(126, 6); canvas.print(name);
+  if (mode == BLINK) canvas.fillCircle(310, 14, 6, beat ? C_BLINK : th->header);
+  // last touched pin, big on the right
   if (lastPin.length()) {
-    canvas.setTextColor(C_OK, C_HEADER);
+    canvas.setTextColor(mode == TOUCH ? 0x07E0 : C_SEQ, th->header);
     canvas.setCursor(320 - 6 - lastPin.length() * 12, 6); canvas.print(lastPin);
   }
 }
 
 void drawLog() {
-  canvas.fillRect(0, HDR_H, 320, 240 - HDR_H, C_BG);
+  canvas.fillRect(0, HDR_H, 320, 240 - HDR_H, th->bg);
   canvas.setTextSize(2);
   for (int i = 0; i < lineCount; i++) {
-    canvas.setTextColor(lines[i].c, C_BG);
+    canvas.setTextColor(col(lines[i].k), th->bg);
     canvas.setCursor(4, HDR_H + 4 + i * LINE_H);
     canvas.print(lines[i].s);
   }
@@ -104,36 +124,38 @@ void drawLog() {
 // Redraw the whole frame in RAM and push it once.
 void render() { drawHeader(); drawLog(); flush(); }
 
-void pushLine(const String& s, uint16_t c) {
+void pushLine(const String& s, Kind k) {
   if (lineCount == LINES) {
     for (int i = 1; i < LINES; i++) lines[i - 1] = lines[i];
     lineCount--;
   }
-  lines[lineCount++] = { s, c };
+  lines[lineCount++] = { s, k };
 }
 
 // Print to serial, and to the TFT wrapped at COLS characters (breaking on spaces).
-void logLine(const String& s, uint16_t c = C_TEXT) {
+void logLine(const String& s, Kind k = K_TEXT) {
   Serial.println(s);
   Serial.flush();
   String rest = s;
   while (rest.length() > COLS) {
     int cut = rest.lastIndexOf(' ', COLS);
     if (cut <= 0) cut = COLS;
-    pushLine(rest.substring(0, cut), c);
+    pushLine(rest.substring(0, cut), k);
     rest = rest.substring(cut);
     rest.trim();
   }
-  pushLine(rest, c);
+  pushLine(rest, k);
   render();
 }
+
+void clearLog() { lineCount = 0; lastPin = ""; logLine("(log cleared)", K_DIM); }
 
 // ---------------------------------------------------------------- pins
 void printPinList() {
   String s = "Test pins (" + String(N) + "): ";
   for (int i = 0; i < N; i++) s += "GPIO" + String(TEST_PINS[i]) + (i < N - 1 ? ", " : "");
-  logLine(s, C_DIM);
-  logLine("Skipped: 19/20 USB, 35-37 PSRAM, 44 UART RX, 10-12 15-17 TFT.", C_DIM);
+  logLine(s, K_DIM);
+  logLine("Skipped: 19/20 USB, 35-37 PSRAM, 44 RX, 10-12 15-17 TFT, 13 14 18 21 encoder.", K_DIM);
 }
 
 void setAllOutput(int level) {
@@ -153,22 +175,29 @@ void enterMode(Mode m) {
   switch (mode) {
     case TOUCH:
       setAllInput();
-      logLine("Mode: TOUCH. Jumper from GND, touch its free end to a pin.", C_INFO);
+      logLine("Mode: TOUCH. Jumper from GND, touch its free end to a pin.", K_INFO);
       break;
     case BLINK:
       setAllOutput(LOW);
-      logLine("Mode: BLINK. All pins toggle together; probe each with the LED.", C_INFO);
+      logLine("Mode: BLINK. All pins toggle together; probe each with the LED.", K_INFO);
       break;
     case SEQUENCE:
       setAllInput(INPUT_PULLDOWN);
-      logLine("Mode: SEQUENCE. One pin HIGH at a time, 1 s each.", C_INFO);
+      logLine("Mode: SEQUENCE. One pin HIGH at a time, 1 s each.", K_INFO);
       break;
   }
+}
+
+void setTheme(const Theme* t) {
+  th = t;
+  logLine(String("KEY0: theme -> ") + th->name + " (KEY0 pin reads " + (digitalRead(KEY0) ? "HIGH" : "LOW") + ")", K_INFO);
 }
 
 void setup() {
   Serial.begin(115200);
   pinMode(TFT_BL, OUTPUT); digitalWrite(TFT_BL, HIGH);
+  pinMode(ENC_A, INPUT_PULLUP); pinMode(ENC_B, INPUT_PULLUP);
+  pinMode(ENC_SW, INPUT_PULLUP); pinMode(KEY0, INPUT_PULLUP);
   SPI.begin(TFT_SCK, -1, TFT_MOSI, TFT_CS);
   tft.init(240, 320);                // panel is 240 wide x 320 tall in portrait
   tft.setSPISpeed(40000000);
@@ -177,24 +206,67 @@ void setup() {
   // different order (e.g. red shows as cyan) the panel wants inverted colours.
   const uint16_t fills[] = { 0xF800, 0x07E0, 0x001F, 0x0000, 0xFFFF };
   for (uint16_t c : fills) { tft.fillScreen(c); delay(200); }
-  canvas.fillScreen(C_BG);
+  canvas.fillScreen(th->bg);
   delay(1500);                       // give the USB CDC port a moment to come up
   Serial.println();
-  logLine("=== ESP32-S3-DevKitC-1 pin test ===", C_TITLE);
+  logLine("=== ESP32-S3-DevKitC-1 pin test ===", K_TITLE);
   printPinList();
-  logLine("Keys: t = touch, b = blink, s = sequence", C_DIM);
+  logLine("Encoder: turn = mode, push = clear. KEY0 = theme. Serial: t b s c", K_DIM);
+  logLine(String("Idle levels: A=") + digitalRead(ENC_A) + " B=" + digitalRead(ENC_B) +
+          " SW=" + digitalRead(ENC_SW) + " KEY0=" + digitalRead(KEY0) + " (expect all 1)", K_DIM);
   enterMode(TOUCH);
 }
 
+// ---------------------------------------------------------------- inputs
 void checkSerial() {
   while (Serial.available()) {
     char c = Serial.read();
     if (c == 't' || c == 'T') enterMode(TOUCH);
     else if (c == 'b' || c == 'B') enterMode(BLINK);
     else if (c == 's' || c == 'S') enterMode(SEQUENCE);
+    else if (c == 'c' || c == 'C') clearLog();
   }
 }
 
+// Quadrature decode by state table: index = (previous AB << 2) | current AB.
+// +1 / -1 for valid steps, 0 for no change or an invalid (bounce) transition.
+const int8_t ENC_TABLE[16] = { 0, -1, 1, 0, 1, 0, 0, -1, -1, 0, 0, 1, 0, 1, -1, 0 };
+void checkEncoder() {
+  static uint8_t prev = 3;
+  static int acc = 0;
+  static long detents = 0;
+  uint8_t cur = (digitalRead(ENC_A) << 1) | digitalRead(ENC_B);
+  int8_t d = ENC_TABLE[(prev << 2) | cur];
+  prev = cur;
+  if (d == 0) return;
+  acc += d;
+  if (abs(acc) < STEPS_PER_DETENT) return;
+  int dir = acc > 0 ? 1 : -1;
+  acc = 0;
+  detents += dir;
+  Mode next = (Mode)(((int)mode + dir + MODES) % MODES);
+  logLine(String("Encoder: ") + (dir > 0 ? "CW  +1" : "CCW -1") + " (total " + detents + ")", K_WARN);
+  enterMode(next);
+}
+
+// Push buttons: active LOW, 30 ms debounce, act on the press.
+bool pressed(int pin, int& lastLevel, unsigned long& lastChange) {
+  int v = digitalRead(pin);
+  if (v != lastLevel && millis() - lastChange > 30) {
+    lastLevel = v; lastChange = millis();
+    return v == LOW;
+  }
+  return false;
+}
+
+void checkButtons() {
+  static int swL = HIGH, k0L = HIGH;
+  static unsigned long swT = 0, k0T = 0;
+  if (pressed(ENC_SW, swL, swT)) { logLine("Encoder pushed", K_WARN); clearLog(); }
+  if (pressed(KEY0, k0L, k0T)) setTheme(th == &DARK ? &LIGHT : &DARK);
+}
+
+// ---------------------------------------------------------------- test modes
 // TOUCH: report pins that go LOW (touched) and back HIGH (released). Reads every 20 ms,
 // and a change has to hold for 3 reads before it's reported, which filters contact bounce.
 void loopTouch() {
@@ -213,14 +285,14 @@ void loopTouch() {
         stable[i] = v; count[i] = 0;
         String name = "GPIO" + String(TEST_PINS[i]);
         if (v == LOW) lastPin = name;
-        logLine(name + (v == LOW ? "  <-- touched (LOW)" : "  released"), v == LOW ? C_OK : C_DIM);
+        logLine(name + (v == LOW ? "  <-- touched (LOW)" : "  released"), v == LOW ? K_OK : K_DIM);
       }
     } else count[i] = 0;
     if (stable[i] == LOW) lowNow++;
   }
   static int lastLow = 0;
   if (lowNow > 1 && lowNow != lastLow) {
-    logLine("  ! " + String(lowNow) + " pins LOW at once. One touch? Then they're bridged.", C_BAD);
+    logLine("  ! " + String(lowNow) + " pins LOW at once. One touch? Then they're bridged.", K_BAD);
   }
   lastLow = lowNow;
 }
@@ -247,13 +319,15 @@ void loopSequence() {
   pinMode(TEST_PINS[idx], OUTPUT);
   digitalWrite(TEST_PINS[idx], HIGH);
   lastPin = "GPIO" + String(TEST_PINS[idx]);
-  logLine(lastPin + " HIGH", C_WARN);
+  logLine(lastPin + " HIGH", K_WARN);
   idx = (idx + 1) % N;
-  if (idx == 0) logLine("--- cycle done ---", C_DIM);
+  if (idx == 0) logLine("--- cycle done ---", K_DIM);
 }
 
 void loop() {
   checkSerial();
+  checkEncoder();
+  checkButtons();
   if (mode == TOUCH) loopTouch();
   else if (mode == BLINK) loopBlink();
   else loopSequence();

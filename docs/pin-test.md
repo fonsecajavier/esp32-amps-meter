@@ -83,6 +83,38 @@ HIGH one at a time, one second each, and the name is printed. The LED on a pin m
 *only* when its name is printed. If it also lights on the neighbour's turn, two pins are
 bridged by solder: look at the joints with a magnifier and wick off the bridge.
 
+## TFT module wiring (optional)
+
+The sketch mirrors the serial log on the 2" ST7789 module and uses its encoder and KEY0.
+It runs fine with nothing attached. Match the labels printed on the module.
+
+| Module pin | DevKit pin | Role |
+|---|---|---|
+| VDD / VCC | 3V3 | Supply |
+| GND | GND | |
+| SCL / SCK | GPIO12 | SPI clock |
+| SDA / MOSI | GPIO11 | SPI data |
+| CS | GPIO10 | Chip select (skip if the module has no CS pin) |
+| DC / RS | GPIO15 | Data/command |
+| RES / RST | GPIO16 | Reset |
+| BLK / BL | GPIO17 | Backlight, driven HIGH |
+| A / CLK | GPIO13 | Encoder A |
+| B / DT | GPIO14 | Encoder B |
+| SW | GPIO18 | Encoder push |
+| KEY0 | GPIO21 | Button |
+
+Encoder and buttons are read with the internal pull-up, so they must connect to GND when
+active. The boot banner prints their idle levels; all four should read 1. If one reads 0
+at rest, the module pulls the other way and the sketch needs that input inverted.
+
+On boot the screen fills red, green, blue, black, white (200 ms each). If red shows as
+cyan, the panel wants inverted colours. White through all five means the SPI wires aren't
+reaching it, usually SCL/SDA swapped.
+
+Controls: encoder turn = next/previous mode, encoder push = clear the log, KEY0 = dark/light
+theme. Serial keys still work: `t`, `b`, `s`, and `c` to clear. These 10 GPIOs are left
+out of the test list while the module is attached.
+
 ## Pins that are skipped, and why
 
 | Pin | Why |
@@ -90,6 +122,7 @@ bridged by solder: look at the joints with a magnifier and wick off the bridge.
 | GPIO19, GPIO20 | Native USB D−/D+. That's the serial console you're reading. |
 | GPIO35, 36, 37 | Wired to the 8 MB OPI PSRAM on the N16R8. Driving them or shorting them crashes the board. Never connect anything here. |
 | RX (GPIO44) | Driven by the CP2102 USB-UART chip. |
+| GPIO10-18, 21 | Used by the TFT module (see above). Remove the module and put them back in `TEST_PINS[]` to test them. |
 | 3V3, 5V, RST | Power and reset, not GPIO. Don't probe 3V3 or 5V with the LED probe: nothing dangerous happens (the resistor limits current) but it tells you nothing. |
 
 Don't press reset while the probe is on GPIO0, 45 or 46: those pins are read at boot to
