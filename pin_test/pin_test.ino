@@ -15,6 +15,8 @@
 //
 // Controls:  encoder turn = next/previous mode   encoder push = clear the log
 //            KEY0 = dark/light theme             serial keys: t / b / s, c = clear
+// Sounds:    passive buzzer on BUZZER: ascending scale at boot (one note per colour of the
+//            fill test), tick on encoder turn, blip on encoder push, boop on KEY0.
 
 #include <Adafruit_GFX.h>
 #include <Adafruit_ST7789.h>
@@ -37,6 +39,11 @@
 #define KEY0      21   // module pin K0  (KEY0 button)
 #define STEPS_PER_DETENT 4   // EC11: usually 4 signal edges per click. Set 2 if one click = 2 steps.
 
+// ---- Passive buzzer: GPIO41 -> 100 Ω -> buzzer (+), buzzer (-) -> GND ----
+#define BUZZER    41
+#define BUZZ_DUTY 25         // volume: PWM on-time out of 1023 (50% = 511 is LOUD). 25 is quiet.
+#define BUZZ_RES  10         // 10-bit duty resolution
+
 Adafruit_ST7789 tft(&SPI, TFT_CS, TFT_DC, TFT_RST);
 // Frame buffer: everything is drawn here (320x240x2 = 150 KB of RAM), then pushed to the
 // panel in one SPI burst, so the screen updates in one go instead of a visible crawl.
@@ -45,14 +52,14 @@ GFXcanvas16 canvas(320, 240);
 // Pins the display and the encoder use are left out of the test list.
 const int TEST_PINS[] = {
   0, 1, 2, 3, 4, 5, 6, 7, 8, 9,
-  38, 39, 40, 41, 42, 45, 46, 47, 48
+  38, 39, 40, 42, 45, 46, 47, 48
 };
 const int N = sizeof(TEST_PINS) / sizeof(TEST_PINS[0]);
 // Skipped on purpose:
 //   GPIO19, 20   native USB D-/D+: the serial console you are reading.
 //   GPIO35-37    wired to the 8 MB OPI PSRAM on the N16R8. Never drive or short them.
 //   GPIO43, 44   UART0 TX/RX to the CH343: the log also goes out the "UART" USB port.
-//   GPIO10-12, 15-17   the TFT.   GPIO13, 14, 18, 21   encoder + KEY0.
+//   GPIO10-12, 15-17   the TFT.   GPIO13, 14, 18, 21   encoder + KEY0.   GPIO41   buzzer.
 
 enum Mode { TOUCH, BLINK, SEQUENCE };
 Mode mode = TOUCH;
@@ -91,6 +98,23 @@ bool beat = false;                 // blink-mode heartbeat dot
 // First function in the file: keep every type definition above this line (Arduino inserts
 // its auto-generated prototypes here).
 void flush() { tft.drawRGBBitmap(0, 0, canvas.getBuffer(), 320, 240); }
+
+// ---------------------------------------------------------------- buzzer
+// Non-blocking: beep() starts a tone and records when it must stop; updateBuzzer() in
+// loop() silences it. The main loop keeps polling the encoder while a tone plays.
+unsigned long buzzEnd = 0;
+void beep(int freqHz, int ms) {
+  ledcChangeFrequency(BUZZER, freqHz, BUZZ_RES);
+  ledcWrite(BUZZER, BUZZ_DUTY);
+  buzzEnd = millis() + ms;
+}
+void updateBuzzer() {
+  if (buzzEnd && millis() >= buzzEnd) { ledcWrite(BUZZER, 0); buzzEnd = 0; }
+}
+// Distinct sounds for each control
+void tickTurn()  { beep(2200, 20); }   // encoder turn: short high tick
+void blipPush()  { beep(1400, 60); }   // encoder push: mid blip
+void boopKey0()  { beep(700, 90); }    // KEY0: low boop
 
 
 void drawHeader() {
@@ -155,7 +179,7 @@ void printPinList() {
   String s = "Test pins (" + String(N) + "): ";
   for (int i = 0; i < N; i++) s += "GPIO" + String(TEST_PINS[i]) + (i < N - 1 ? ", " : "");
   logLine(s, K_DIM);
-  logLine("Skipped: 19/20 USB, 35-37 PSRAM, 43/44 UART, 10-12 15-17 TFT, 13 14 18 21 encoder.", K_DIM);
+  logLine("Skipped: 19/20 USB, 35-37 PSRAM, 43/44 UART, 10-12 15-17 TFT, 13 14 18 21 encoder, 41 buzzer.", K_DIM);
 }
 
 void setAllOutput(int level) {
@@ -197,6 +221,7 @@ void setup() {
   Serial.begin(115200);              // USB port
   Serial0.begin(115200);             // UART port (GPIO43/44 -> CH343)
   pinMode(TFT_BL, OUTPUT); digitalWrite(TFT_BL, HIGH);
+  ledcAttach(BUZZER, 1000, BUZZ_RES); ledcWrite(BUZZER, 0);
   pinMode(ENC_A, INPUT_PULLUP); pinMode(ENC_B, INPUT_PULLUP);
   pinMode(ENC_SW, INPUT_PULLUP); pinMode(KEY0, INPUT_PULLUP);
   SPI.begin(TFT_SCK, -1, TFT_MOSI, TFT_CS);
@@ -205,8 +230,15 @@ void setup() {
   tft.setRotation(1);                // landscape, 320x240
   // Fill test: red, green, blue, black, white, 200 ms each. If the colours come out in a
   // different order (e.g. red shows as cyan) the panel wants inverted colours.
+  // One note of an ascending C-major scale per colour: C5 D5 E5 G5 C6.
   const uint16_t fills[] = { 0xF800, 0x07E0, 0x001F, 0x0000, 0xFFFF };
-  for (uint16_t c : fills) { tft.fillScreen(c); delay(200); }
+  const int notes[] = { 523, 587, 659, 784, 1047 };
+  for (int i = 0; i < 5; i++) {
+    tft.fillScreen(fills[i]);
+    beep(notes[i], 150);
+    delay(200);
+    updateBuzzer();
+  }
   canvas.fillScreen(th->bg);
   delay(1500);                       // give the USB CDC port a moment to come up
   Serial.println(); Serial0.println();
@@ -247,6 +279,7 @@ void checkEncoder() {
   int dir = acc > 0 ? 1 : -1;
   acc = 0;
   detents += dir;
+  tickTurn();
   Mode next = (Mode)(((int)mode + dir + MODES) % MODES);
   logLine(String("Encoder: ") + (dir > 0 ? "CW  +1" : "CCW -1") + " (total " + detents + ")", K_WARN);
   enterMode(next);
@@ -265,8 +298,8 @@ bool pressed(int pin, int& lastLevel, unsigned long& lastChange) {
 void checkButtons() {
   static int swL = HIGH, k0L = HIGH;
   static unsigned long swT = 0, k0T = 0;
-  if (pressed(ENC_SW, swL, swT)) { logLine("Encoder pushed", K_WARN); clearLog(); }
-  if (pressed(KEY0, k0L, k0T)) setTheme(th == &DARK ? &LIGHT : &DARK);
+  if (pressed(ENC_SW, swL, swT)) { blipPush(); logLine("Encoder pushed", K_WARN); clearLog(); }
+  if (pressed(KEY0, k0L, k0T)) { boopKey0(); setTheme(th == &DARK ? &LIGHT : &DARK); }
 }
 
 // ---------------------------------------------------------------- test modes
@@ -328,6 +361,7 @@ void loopSequence() {
 }
 
 void loop() {
+  updateBuzzer();
   checkSerial();
   checkEncoder();
   checkButtons();

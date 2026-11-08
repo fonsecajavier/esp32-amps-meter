@@ -115,6 +115,18 @@ verified working 2026-11-08.
 | PSH | GPIO18 | Encoder push |
 | K0 | GPIO21 | KEY0 button |
 
+Passive buzzer (2 legs, from the kit):
+
+| Buzzer | Goes to |
+|---|---|
+| + (long leg / marked +) | 100 Ω resistor, other end to GPIO41 |
+| − | GND |
+
+The resistor keeps the pin current small and the volume low. `BUZZ_DUTY` in the sketch
+is the volume (25 of 1023 is quiet; 511 is full). Sounds: ascending scale at boot, one
+note per colour of the fill test; tick on encoder turn; blip on encoder push; low boop on
+KEY0. An *active* buzzer won't work here: it has a fixed pitch.
+
 Encoder and buttons are read with the internal pull-up, so they must connect to GND when
 active. The boot banner prints their idle levels; all four should read 1. If one reads 0
 at rest, the module pulls the other way and the sketch needs that input inverted.
@@ -134,7 +146,7 @@ out of the test list while the module is attached.
 | GPIO19, GPIO20 | Native USB D−/D+. That's the serial console you're reading. |
 | GPIO35, 36, 37 | Wired to the 8 MB OPI PSRAM on the N16R8. Driving them or shorting them crashes the board. Never connect anything here. |
 | TX/RX (GPIO43/44) | UART0 to the CH343 chip: the log's second output. |
-| GPIO10-18, 21 | Used by the TFT module (see above). Remove the module and put them back in `TEST_PINS[]` to test them. |
+| GPIO10-18, 21, 41 | Used by the TFT module and the buzzer (see above). Remove the module and put them back in `TEST_PINS[]` to test them. |
 | 3V3, 5V, RST | Power and reset, not GPIO. Don't probe 3V3 or 5V with the LED probe: nothing dangerous happens (the resistor limits current) but it tells you nothing. |
 
 Don't press reset while the probe is on GPIO0, 45 or 46: those pins are read at boot to

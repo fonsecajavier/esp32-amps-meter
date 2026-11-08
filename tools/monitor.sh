@@ -1,9 +1,10 @@
 #!/bin/sh
 # Serial monitor that comes back on its own after an upload or a board reset.
 # Usage: tools/monitor.sh [port]      Ctrl+C twice (quickly) to quit.
-#   USB port  (uploads + log):  /dev/cu.usbmodem1201   (default)
+#   USB port  (uploads + log):  auto-detected, the "ESP32 Family Device" in arduino-cli board list (default)
 #   UART port (log only, never busy during uploads):  tools/monitor.sh uart  (/dev/cu.usbmodem5D280948621)
-PORT="${1:-/dev/cu.usbmodem1201}"
+PORT="${1:-$(arduino-cli board list 2>/dev/null | awk '/ESP32 Family Device/{print $1; exit}')}"
+[ -n "$PORT" ] || { echo "no ESP32 USB port found (arduino-cli board list)"; exit 1; }
 if [ "$PORT" = "uart" ]; then
   # The DevKitC-1's UART port is a WCH CH343 ("USB Single Serial"); macOS names it after its
   # serial number, so it keeps the same name on any USB socket.

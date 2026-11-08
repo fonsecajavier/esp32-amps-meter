@@ -4,6 +4,7 @@
 # Usage: tools/flash.sh <sketch dir> [port]
 set -e
 SKETCH="${1:?usage: tools/flash.sh <sketch dir> [port]}"
-PORT="${2:-/dev/cu.usbmodem1201}"
+PORT="${2:-$(arduino-cli board list 2>/dev/null | awk '/ESP32 Family Device/{print $1; exit}')}"
+[ -n "$PORT" ] || { echo "no ESP32 USB port found (arduino-cli board list)"; exit 1; }
 pkill -f "arduino-cli monitor -p $PORT" 2>/dev/null && sleep 1 || true
 arduino-cli compile --upload "$SKETCH" -p "$PORT"

@@ -1,3 +1,4 @@
 default_fqbn: esp32:esp32:esp32s3:CDCOnBoot=cdc,FlashSize=16M,PSRAM=opi,PartitionScheme=app3M_fat9M_16MB
-# DevKitC-1 on the "USB" port enumerates as usbmodem1201 (same name as the T-Energy did).
-default_port: /dev/cu.usbmodem1201
+# The USB port name depends on which socket/hub it is in (usbmodem1201, usbmodem1301, ...).
+# tools/flash.sh auto-detects it; this default is only a fallback.
+default_port: /dev/cu.usbmodem1301
