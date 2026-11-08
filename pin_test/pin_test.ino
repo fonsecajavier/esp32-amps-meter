@@ -1,8 +1,10 @@
 // pin_test: check every soldered header pin of the ESP32-S3-DevKitC-1 N16R8.
+// Everything printed to the serial monitor is also shown on the 2" ST7789 TFT (optional:
+// the sketch runs fine with no screen attached).
 //
 // TOUCH mode (default, no breadboard needed):
 //   One jumper wire from any GND pin, other end free. Every test pin is an input with its
-//   pull-up on. Touch the free end to a header pin: the serial monitor prints its name.
+//   pull-up on. Touch the free end to a header pin: its name prints on serial and TFT.
 //   Two names at once = those pins are bridged with solder.
 //
 // BLINK / SEQUENCE modes (LED on a breadboard, see docs/pin-test.md):
@@ -12,30 +14,115 @@
 //
 // Keys in the serial monitor:  t = touch   b = blink   s = sequence
 
+#include <Adafruit_GFX.h>
+#include <Adafruit_ST7789.h>
+#include <SPI.h>
+
+// ---- TFT wiring (ST7789 240x320, SPI). Match the labels on the module. ----
+#define TFT_SCK   12   // SCL / SCK
+#define TFT_MOSI  11   // SDA / MOSI
+#define TFT_CS    10   // CS   (if the module has no CS pin, leave this GPIO unused)
+#define TFT_DC    15   // DC / RS
+#define TFT_RST   16   // RES / RST
+#define TFT_BL    17   // BLK / BL backlight (HIGH = on)
+// VCC -> 3V3, GND -> GND
+
+Adafruit_ST7789 tft(&SPI, TFT_CS, TFT_DC, TFT_RST);
+
+// Pins the display uses are left out of the test list while the TFT is attached.
+const int TEST_PINS[] = {
+  0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 13, 14, 18,
+  21, 38, 39, 40, 41, 42, 43, 45, 46, 47, 48
+};
+const int N = sizeof(TEST_PINS) / sizeof(TEST_PINS[0]);
 // Skipped on purpose:
 //   GPIO19, 20   native USB D-/D+: the serial console you are reading.
 //   GPIO35-37    wired to the 8 MB OPI PSRAM on the N16R8. Never drive or short them.
 //   GPIO44       UART0 RX, driven by the CP2102 chip. Not ours.
-const int TEST_PINS[] = {
-  0, 1, 2, 3, 4, 5, 6, 7, 8, 9, 10, 11, 12, 13, 14, 15, 16, 17, 18,
-  21, 38, 39, 40, 41, 42, 43, 45, 46, 47, 48
-};
-const int N = sizeof(TEST_PINS) / sizeof(TEST_PINS[0]);
+//   GPIO10-12, 15-17   the TFT (above).
 
 enum Mode { TOUCH, BLINK, SEQUENCE };
 Mode mode = TOUCH;
 
-void printPinList() {
-  Serial.print("Test pins (");
-  Serial.print(N);
-  Serial.print("): ");
-  for (int i = 0; i < N; i++) {
-    Serial.print("GPIO");
-    Serial.print(TEST_PINS[i]);
-    Serial.print(i < N - 1 ? ", " : "\n");
-    Serial.flush();                  // USB CDC buffer is small; don't drop the tail of the list
+// ---------------------------------------------------------------- colours (RGB565)
+#define C_BG      0x0000
+#define C_HEADER  0x0A5F           // deep blue
+#define C_TITLE   0xFFFF
+#define C_TEXT    0xC618           // light grey
+#define C_DIM     0x7BEF           // grey
+#define C_OK      0x07E0           // green
+#define C_WARN    0xFD20           // orange
+#define C_BAD     0xF800           // red
+#define C_INFO    0x07FF           // cyan
+#define C_TOUCH   0x07E0
+#define C_BLINK   0xFFE0           // yellow
+#define C_SEQ     0xFD20
+
+// ---------------------------------------------------------------- TFT log
+// Landscape 320x240. Header 28 px, then 13 lines of size-2 text (16 px each, 26 chars).
+const int HDR_H = 28, LINE_H = 16, LINES = 13, COLS = 26;
+struct Line { String s; uint16_t c; };
+Line lines[LINES];
+int lineCount = 0;
+String lastPin = "";
+
+void drawHeader() {
+  tft.fillRect(0, 0, 320, HDR_H, C_HEADER);
+  tft.setTextSize(2); tft.setTextColor(C_TITLE, C_HEADER);
+  tft.setCursor(6, 6); tft.print("PIN TEST");
+  // mode badge
+  const char* name = mode == TOUCH ? "TOUCH" : mode == BLINK ? "BLINK" : "SEQ";
+  uint16_t col = mode == TOUCH ? C_TOUCH : mode == BLINK ? C_BLINK : C_SEQ;
+  int w = strlen(name) * 12 + 12;
+  tft.fillRoundRect(120, 4, w, 20, 4, col);
+  tft.setTextColor(C_BG, col); tft.setCursor(126, 6); tft.print(name);
+  // last touched pin, big and green on the right
+  if (lastPin.length()) {
+    tft.setTextColor(C_OK, C_HEADER);
+    tft.setCursor(320 - 6 - lastPin.length() * 12, 6); tft.print(lastPin);
   }
-  Serial.println("Skipped: GPIO19/20 (USB), GPIO35/36/37 (PSRAM), GPIO44 (UART RX).");
+}
+
+void drawLog() {
+  tft.fillRect(0, HDR_H, 320, 240 - HDR_H, C_BG);
+  tft.setTextSize(2);
+  for (int i = 0; i < lineCount; i++) {
+    tft.setTextColor(lines[i].c, C_BG);
+    tft.setCursor(4, HDR_H + 4 + i * LINE_H);
+    tft.print(lines[i].s);
+  }
+}
+
+void pushLine(const String& s, uint16_t c) {
+  if (lineCount == LINES) {
+    for (int i = 1; i < LINES; i++) lines[i - 1] = lines[i];
+    lineCount--;
+  }
+  lines[lineCount++] = { s, c };
+}
+
+// Print to serial, and to the TFT wrapped at COLS characters (breaking on spaces).
+void logLine(const String& s, uint16_t c = C_TEXT) {
+  Serial.println(s);
+  Serial.flush();
+  String rest = s;
+  while (rest.length() > COLS) {
+    int cut = rest.lastIndexOf(' ', COLS);
+    if (cut <= 0) cut = COLS;
+    pushLine(rest.substring(0, cut), c);
+    rest = rest.substring(cut);
+    rest.trim();
+  }
+  pushLine(rest, c);
+  drawLog();
+}
+
+// ---------------------------------------------------------------- pins
+void printPinList() {
+  String s = "Test pins (" + String(N) + "): ";
+  for (int i = 0; i < N; i++) s += "GPIO" + String(TEST_PINS[i]) + (i < N - 1 ? ", " : "");
+  logLine(s, C_DIM);
+  logLine("Skipped: 19/20 USB, 35-37 PSRAM, 44 UART RX, 10-12 15-17 TFT.", C_DIM);
 }
 
 void setAllOutput(int level) {
@@ -51,29 +138,37 @@ void setAllInput(int pull = INPUT_PULLUP) {
 
 void enterMode(Mode m) {
   mode = m;
+  lastPin = "";
   switch (mode) {
     case TOUCH:
       setAllInput();
-      Serial.println("Mode: TOUCH. Jumper from GND, touch its free end to a pin; the pin name prints here.");
+      logLine("Mode: TOUCH. Jumper from GND, touch its free end to a pin.", C_INFO);
       break;
     case BLINK:
       setAllOutput(LOW);
-      Serial.println("Mode: BLINK. All test pins toggle together; probe each pin with the LED.");
+      logLine("Mode: BLINK. All pins toggle together; probe each with the LED.", C_INFO);
       break;
     case SEQUENCE:
       setAllInput(INPUT_PULLDOWN);
-      Serial.println("Mode: SEQUENCE. One pin HIGH at a time, 1 s each. LED must light only on the printed pin.");
+      logLine("Mode: SEQUENCE. One pin HIGH at a time, 1 s each.", C_INFO);
       break;
   }
+  drawHeader();
 }
 
 void setup() {
   Serial.begin(115200);
+  pinMode(TFT_BL, OUTPUT); digitalWrite(TFT_BL, HIGH);
+  SPI.begin(TFT_SCK, -1, TFT_MOSI, TFT_CS);
+  tft.init(240, 320);                // panel is 240 wide x 320 tall in portrait
+  tft.setSPISpeed(40000000);
+  tft.setRotation(1);                // landscape, 320x240
+  tft.fillScreen(C_BG);
   delay(1500);                       // give the USB CDC port a moment to come up
   Serial.println();
-  Serial.println("=== ESP32-S3-DevKitC-1 pin test ===");
+  logLine("=== ESP32-S3-DevKitC-1 pin test ===", C_TITLE);
   printPinList();
-  Serial.println("Keys: t = touch, b = blink, s = sequence");
+  logLine("Keys: t = touch, b = blink, s = sequence", C_DIM);
   enterMode(TOUCH);
 }
 
@@ -102,17 +197,16 @@ void loopTouch() {
     if (v != stable[i]) {
       if (++count[i] >= 3) {
         stable[i] = v; count[i] = 0;
-        Serial.print("GPIO"); Serial.print(TEST_PINS[i]);
-        Serial.println(v == LOW ? "  <-- touched (LOW)" : "  released");
+        String name = "GPIO" + String(TEST_PINS[i]);
+        if (v == LOW) { lastPin = name; drawHeader(); }
+        logLine(name + (v == LOW ? "  <-- touched (LOW)" : "  released"), v == LOW ? C_OK : C_DIM);
       }
     } else count[i] = 0;
     if (stable[i] == LOW) lowNow++;
   }
   static int lastLow = 0;
   if (lowNow > 1 && lowNow != lastLow) {
-    Serial.print("  ! ");
-    Serial.print(lowNow);
-    Serial.println(" pins LOW at the same time. If you touched only one, those pins are bridged.");
+    logLine("  ! " + String(lowNow) + " pins LOW at once. One touch? Then they're bridged.", C_BAD);
   }
   lastLow = lowNow;
 }
@@ -124,6 +218,8 @@ void loopBlink() {
   t = millis();
   on = !on;
   for (int i = 0; i < N; i++) digitalWrite(TEST_PINS[i], on ? HIGH : LOW);
+  // little heartbeat dot in the header so you can see the blink rhythm on screen
+  tft.fillCircle(310, 14, 6, on ? C_BLINK : C_HEADER);
 }
 
 void loopSequence() {
@@ -136,9 +232,11 @@ void loopSequence() {
   setAllInput(INPUT_PULLDOWN);
   pinMode(TEST_PINS[idx], OUTPUT);
   digitalWrite(TEST_PINS[idx], HIGH);
-  Serial.print("GPIO"); Serial.print(TEST_PINS[idx]); Serial.println(" HIGH");
+  lastPin = "GPIO" + String(TEST_PINS[idx]);
+  drawHeader();
+  logLine(lastPin + " HIGH", C_WARN);
   idx = (idx + 1) % N;
-  if (idx == 0) Serial.println("--- cycle done ---");
+  if (idx == 0) logLine("--- cycle done ---", C_DIM);
 }
 
 void loop() {
