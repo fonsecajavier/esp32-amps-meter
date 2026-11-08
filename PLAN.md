@@ -24,8 +24,8 @@ DevKitC-1 N16R8 pin notes:
 | Function | Part | Pins (suggested) | Notes |
 |---|---|---|---|
 | Current sensing | 4x SCT-013-030 clamps | GPIO4, 5, 6, 7 (ADC1) | 1 V RMS at 30 A. Each needs a mid-rail bias: 2x 10k divider + 10 µF cap (from the kit). ADC2 is unusable while WiFi is on. |
-| Display | 2" TFT module (320x240, ST7789) | MOSI, SCK, CS, DC, RST, BL (6) | LVGL + TFT_eSPI or LovyanGFX. Module includes the encoder and KEY0 button. |
-| Input | EC11 encoder + KEY0 (on the TFT module) | A, B, SW, KEY0 (4) | |
+| Display | 2" TFT module (320x240, ST7789) | SDA→11, SCL→12, CS→10, DC→15, RES→16, BLK→17, VDD→3V3 | Verified with Adafruit ST7789 + frame buffer in `pin_test`. LVGL + LovyanGFX later. |
+| Input | EC11 encoder + KEY0 (on the TFT module) | TRA→13, TRB→14, PSH→18, K0→21 | Active LOW, internal pull-ups. Verified in `pin_test`. |
 | Ambient climate | SHT41 | SDA, SCL (I2C) | Learning / laundry room climate |
 | Alerts | Passive buzzer module | 1 PWM GPIO | Needs LEDC tone. WiFi lost, broker lost, AC over threshold, UI clicks |
 | Status LEDs | 4-6x WS2812B via SN74AHCT125N | 1 data GPIO | One per AC, colour by load; WiFi/broker state. 5 V supply. |

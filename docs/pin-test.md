@@ -86,11 +86,12 @@ bridged by solder: look at the joints with a magnifier and wick off the bridge.
 ## TFT module wiring (optional)
 
 The sketch mirrors the serial log on the 2" ST7789 module and uses its encoder and KEY0.
-It runs fine with nothing attached. Match the labels printed on the module.
+It runs fine with nothing attached. Labels below are as printed on the Estardyn module,
+verified working 2026-11-08.
 
 | Module pin | DevKit pin | Role |
 |---|---|---|
-| VDD / VCC | 3V3 | Supply |
+| VDD | 3V3 | Supply |
 | GND | GND | |
 | SCL / SCK | GPIO12 | SPI clock |
 | SDA / MOSI | GPIO11 | SPI data |
@@ -98,10 +99,10 @@ It runs fine with nothing attached. Match the labels printed on the module.
 | DC / RS | GPIO15 | Data/command |
 | RES / RST | GPIO16 | Reset |
 | BLK / BL | GPIO17 | Backlight, driven HIGH |
-| A / CLK | GPIO13 | Encoder A |
-| B / DT | GPIO14 | Encoder B |
-| SW | GPIO18 | Encoder push |
-| KEY0 | GPIO21 | Button |
+| TRA | GPIO13 | Encoder track A |
+| TRB | GPIO14 | Encoder track B |
+| PSH | GPIO18 | Encoder push |
+| K0 | GPIO21 | KEY0 button |
 
 Encoder and buttons are read with the internal pull-up, so they must connect to GND when
 active. The boot banner prints their idle levels; all four should read 1. If one reads 0

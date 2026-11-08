@@ -27,14 +27,14 @@
 #define TFT_DC    15   // DC / RS
 #define TFT_RST   16   // RES / RST
 #define TFT_BL    17   // BLK / BL backlight (HIGH = on)
-// VDD -> 3V3, GND -> GND
+// VDD -> 3V3, GND -> GND   (labels as printed on the Estardyn module)
 
 // ---- Encoder + KEY0 on the TFT module. All read with the internal pull-up, so the
 // module's switches are expected to connect to GND when active. ----
-#define ENC_A     13   // encoder A (CLK)
-#define ENC_B     14   // encoder B (DT)
-#define ENC_SW    18   // encoder push
-#define KEY0      21   // KEY0 button
+#define ENC_A     13   // module pin TRA (encoder track A)
+#define ENC_B     14   // module pin TRB (encoder track B)
+#define ENC_SW    18   // module pin PSH (encoder push)
+#define KEY0      21   // module pin K0  (KEY0 button)
 #define STEPS_PER_DETENT 4   // EC11: usually 4 signal edges per click. Set 2 if one click = 2 steps.
 
 Adafruit_ST7789 tft(&SPI, TFT_CS, TFT_DC, TFT_RST);
