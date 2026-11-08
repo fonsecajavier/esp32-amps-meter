@@ -45,13 +45,13 @@ GFXcanvas16 canvas(320, 240);
 // Pins the display and the encoder use are left out of the test list.
 const int TEST_PINS[] = {
   0, 1, 2, 3, 4, 5, 6, 7, 8, 9,
-  38, 39, 40, 41, 42, 43, 45, 46, 47, 48
+  38, 39, 40, 41, 42, 45, 46, 47, 48
 };
 const int N = sizeof(TEST_PINS) / sizeof(TEST_PINS[0]);
 // Skipped on purpose:
 //   GPIO19, 20   native USB D-/D+: the serial console you are reading.
 //   GPIO35-37    wired to the 8 MB OPI PSRAM on the N16R8. Never drive or short them.
-//   GPIO44       UART0 RX, driven by the CP2102 chip. Not ours.
+//   GPIO43, 44   UART0 TX/RX to the CP2102: the log also goes out the "UART" USB port.
 //   GPIO10-12, 15-17   the TFT.   GPIO13, 14, 18, 21   encoder + KEY0.
 
 enum Mode { TOUCH, BLINK, SEQUENCE };
@@ -134,8 +134,8 @@ void pushLine(const String& s, Kind k) {
 
 // Print to serial, and to the TFT wrapped at COLS characters (breaking on spaces).
 void logLine(const String& s, Kind k = K_TEXT) {
-  Serial.println(s);
-  Serial.flush();
+  Serial.println(s);   Serial.flush();    // USB port (native CDC)
+  Serial0.println(s);  Serial0.flush();   // UART port (CP2102), survives resets and uploads
   String rest = s;
   while (rest.length() > COLS) {
     int cut = rest.lastIndexOf(' ', COLS);
@@ -155,7 +155,7 @@ void printPinList() {
   String s = "Test pins (" + String(N) + "): ";
   for (int i = 0; i < N; i++) s += "GPIO" + String(TEST_PINS[i]) + (i < N - 1 ? ", " : "");
   logLine(s, K_DIM);
-  logLine("Skipped: 19/20 USB, 35-37 PSRAM, 44 RX, 10-12 15-17 TFT, 13 14 18 21 encoder.", K_DIM);
+  logLine("Skipped: 19/20 USB, 35-37 PSRAM, 43/44 UART, 10-12 15-17 TFT, 13 14 18 21 encoder.", K_DIM);
 }
 
 void setAllOutput(int level) {
@@ -194,7 +194,8 @@ void setTheme(const Theme* t) {
 }
 
 void setup() {
-  Serial.begin(115200);
+  Serial.begin(115200);              // USB port
+  Serial0.begin(115200);             // UART port (GPIO43/44 -> CP2102)
   pinMode(TFT_BL, OUTPUT); digitalWrite(TFT_BL, HIGH);
   pinMode(ENC_A, INPUT_PULLUP); pinMode(ENC_B, INPUT_PULLUP);
   pinMode(ENC_SW, INPUT_PULLUP); pinMode(KEY0, INPUT_PULLUP);
@@ -208,7 +209,7 @@ void setup() {
   for (uint16_t c : fills) { tft.fillScreen(c); delay(200); }
   canvas.fillScreen(th->bg);
   delay(1500);                       // give the USB CDC port a moment to come up
-  Serial.println();
+  Serial.println(); Serial0.println();
   logLine("=== ESP32-S3-DevKitC-1 pin test ===", K_TITLE);
   printPinList();
   logLine("Encoder: turn = mode, push = clear. KEY0 = theme. Serial: t b s c", K_DIM);
@@ -218,14 +219,16 @@ void setup() {
 }
 
 // ---------------------------------------------------------------- inputs
+void handleKey(char c) {
+  if (c == 't' || c == 'T') enterMode(TOUCH);
+  else if (c == 'b' || c == 'B') enterMode(BLINK);
+  else if (c == 's' || c == 'S') enterMode(SEQUENCE);
+  else if (c == 'c' || c == 'C') clearLog();
+}
+
 void checkSerial() {
-  while (Serial.available()) {
-    char c = Serial.read();
-    if (c == 't' || c == 'T') enterMode(TOUCH);
-    else if (c == 'b' || c == 'B') enterMode(BLINK);
-    else if (c == 's' || c == 'S') enterMode(SEQUENCE);
-    else if (c == 'c' || c == 'C') clearLog();
-  }
+  while (Serial.available())  handleKey(Serial.read());
+  while (Serial0.available()) handleKey(Serial0.read());
 }
 
 // Quadrature decode by state table: index = (previous AB << 2) | current AB.

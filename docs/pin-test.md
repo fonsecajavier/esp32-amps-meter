@@ -22,6 +22,12 @@ Quit the monitor before uploading again, otherwise the port is busy. On a brand-
 board the first upload may fail with "No serial data received": hold BOOT, tap RST,
 release BOOT, upload again, then tap RST. After that, uploads auto-reset on their own.
 
+The log goes out both USB ports. With a second cable in the port labelled **UART**, run
+`tools/monitor.sh uart` in one terminal and flash over the USB port with
+`tools/flash.sh pin_test` in another: that monitor never has to close, and it also shows
+the ROM boot messages and crash dumps. With one cable, `tools/monitor.sh` reconnects on
+its own after `tools/flash.sh` uploads.
+
 ## Touch mode (default)
 
 1. Put one end of a jumper in any **GND** pin of the DevKit. Leave the other end free.
@@ -122,7 +128,7 @@ out of the test list while the module is attached.
 |---|---|
 | GPIO19, GPIO20 | Native USB D−/D+. That's the serial console you're reading. |
 | GPIO35, 36, 37 | Wired to the 8 MB OPI PSRAM on the N16R8. Driving them or shorting them crashes the board. Never connect anything here. |
-| RX (GPIO44) | Driven by the CP2102 USB-UART chip. |
+| TX/RX (GPIO43/44) | UART0 to the CP2102 chip: the log's second output. |
 | GPIO10-18, 21 | Used by the TFT module (see above). Remove the module and put them back in `TEST_PINS[]` to test them. |
 | 3V3, 5V, RST | Power and reset, not GPIO. Don't probe 3V3 or 5V with the LED probe: nothing dangerous happens (the resistor limits current) but it tells you nothing. |
 
