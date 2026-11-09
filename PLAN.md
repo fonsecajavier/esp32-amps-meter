@@ -77,8 +77,11 @@ Everything that crosses the wall of the box, so no cable glands are needed:
 | USB-C power + console | USB-C male-to-female panel-mount extension, USB 3.1, two-screw plate (ordered) | ~9 x 3.5 mm slot + 2x M3 | Drill two 4 mm holes side by side, file the web out with a needle file. Plate on the inside, port facing out; if the port ends up recessed, mount from the outside. Zip-tie the pigtail near the DevKit so tugs don't lever the board's port. Full USB passes through, so serial works with the lid closed. |
 | TFT + encoder + KEY0 | Estardyn module, behind the clear lid or through a cutout | optional | Clear lid shows the display and the WS2812B status LEDs without a cutout; the encoder shaft and KEY0 need a hole or a cutout if they must be reachable from outside. Decide in phase 3. |
 
-Inside: DevKit and perfboard on nylon standoffs; a knot or zip tie as strain relief on the
-pigtail. The jacks are the only metal through the wall and their bodies are plastic, so
+Inside (see `docs/img/04-mounting-options.png`): snap-in adhesive standoffs (3 mm pin, on
+order) hold the perfboard and the TFT module to the box wall; the perfboard carries the
+DevKit on two female header rows and the small breakouts on headers; the nylon M2-M4 kit
+supplies the M3 screws for the USB-C plate and any board-on-board stacking. A knot or zip
+tie as strain relief on the pigtail. The jacks are the only metal through the wall and their bodies are plastic, so
 nothing is tied to the box.
 
 Rejected: cable glands for the clamp leads (the plugs would have to be cut off) and for
@@ -154,6 +157,7 @@ breadboard power supply module, jumper wires.
 
 - USB-C panel-mount extension cable (ordered, see Enclosure). Cable glands are no longer needed.
 - Needle file set for the USB-C slot.
+- Snap-in adhesive PCB standoffs, 3 mm pin (board-to-wall mounting).
 - USB power supplies and cables: on hand.
 
 ## Architecture
