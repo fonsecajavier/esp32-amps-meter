@@ -52,9 +52,12 @@ Local logging (SD card):
   the DS3231 (synced to NTP when WiFi is up), so rotation is right even offline.
 - Wear: the card's controller already levels wear across the card; what wears it out is
   the *count* of writes (each write rewrites a whole flash block, even for 50 bytes) and
-  power loss mid-write. Rules: buffer lines in RAM (PSRAM) and append once per minute in
-  one write (~500k writes/year instead of ~6M); never rewrite or edit a file; flush and
-  close after every append; tolerate a torn last line when reading. Use a 32 GB
+  power loss mid-write. Rules: buffer lines in RAM (PSRAM) and append in 4 KB blocks
+  (a multiple of the 512 B sector, ~68 samples, ~6 min at 5 s), or after 10 minutes at
+  most; never rewrite or edit a file; flush and close after every append; tolerate a torn
+  last line when reading. Sector-aligned appends avoid rewriting a partial sector each
+  time and cut the FAT/directory updates to one per block. Format the card with 32 or
+  64 KB clusters so the FAT is touched a few dozen times per daily file. Use a 32 GB
   "high endurance" (dashcam) card: the spare capacity is wear budget.
 - Rotation: keep 24 months, delete older month folders at boot and at month change.
 - Role: the Pi gets live data via MQTT; the card is the record that survives WiFi/broker
