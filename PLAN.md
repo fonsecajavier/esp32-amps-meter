@@ -67,6 +67,24 @@ want to hand-code them. Nodes publish straight to the Pi broker — not via the 
   entities; long-term statistics feed the 30d / 1y charts.
 - Upgrade path if the 3B+ struggles: Pi 4/5 or mini PC, move the Docker volume.
 
+### Enclosure — transparent IP68 junction box, 175 x 125 x 75 mm
+
+Everything that crosses the wall of the box, so no cable glands are needed:
+
+| Penetration | Part | Hole | Notes |
+|---|---|---|---|
+| 4x clamp inputs | PJ-392A 3.5 mm panel-mount jacks (solder lugs, threaded barrel + nut) | ~6 mm round, step bit | Tip → GPIO4-7, sleeve → shared 1.65 V mid-rail, ring unconnected. Identify tip/sleeve lugs with the multimeter before soldering (varies by maker). Short wires + heat-shrink on each lug; hold the lug with pliers while soldering, the plastic softens. Buy/keep one spare. |
+| USB-C power + console | USB-C male-to-female panel-mount extension, USB 3.1, two-screw plate (ordered) | ~9 x 3.5 mm slot + 2x M3 | Drill two 4 mm holes side by side, file the web out with a needle file. Plate on the inside, port facing out; if the port ends up recessed, mount from the outside. Zip-tie the pigtail near the DevKit so tugs don't lever the board's port. Full USB passes through, so serial works with the lid closed. |
+| TFT + encoder + KEY0 | Estardyn module, behind the clear lid or through a cutout | optional | Clear lid shows the display and the WS2812B status LEDs without a cutout; the encoder shaft and KEY0 need a hole or a cutout if they must be reachable from outside. Decide in phase 3. |
+
+Inside: DevKit and perfboard on nylon standoffs; a knot or zip tie as strain relief on the
+pigtail. The jacks are the only metal through the wall and their bodies are plastic, so
+nothing is tied to the box.
+
+Rejected: cable glands for the clamp leads (the plugs would have to be cut off) and for
+the USB-C cable (a gland that passes the plug can't seal around the 4 mm cable). A cut
+USB-A-to-C cable into a PG7 gland feeding the 5V pin remains the zero-cost fallback.
+
 ## Component inventory (purchased)
 
 From the "Etiquetas para componentes ESP32" chat export (20 pages, complete).
@@ -84,7 +102,7 @@ From the "Etiquetas para componentes ESP32" chat export (20 pages, complete).
 | Component | Interface | Role | Use it? |
 |---|---|---|---|
 | SCT-013-030 current clamps (x4) | 3.5 mm TRS plug, 1 V RMS at 30 A | One per minisplit circuit | Yes |
-| PJ-392A 3.5 mm stereo panel-mount jacks | — | Clamp inputs, one per clamp | Yes |
+| PJ-392A 3.5 mm stereo panel-mount jacks | — | Clamp inputs through the enclosure wall, one per clamp (see Enclosure) | Yes |
 | TRRS 3.5 mm breakout board | — | Breadboard-friendly jack for phase 1 prototyping (TRS plug fits TRRS socket) | Yes, phase 1 |
 | Resistor kit, 820 pcs 1 %, 1/4 W, 10 Ω to 1 MΩ | — | Bias dividers for clamps (2x 10k or 100k per channel), IR LED series resistor, WS2812B data resistor | Yes |
 | Beginner kit: 830-pt breadboard, electrolytic caps, resistors, LEDs | — | 10 µF caps for the bias circuits; extra breadboard | Yes |
@@ -134,7 +152,8 @@ breadboard power supply module, jumper wires.
 
 ### Still missing
 
-- Cable glands for the enclosure (clamp leads and USB power). Later.
+- USB-C panel-mount extension cable (ordered, see Enclosure). Cable glands are no longer needed.
+- Needle file set for the USB-C slot.
 - USB power supplies and cables: on hand.
 
 ## Architecture
@@ -178,7 +197,7 @@ room/<name>/ac/state           (assumed state, retained)
 
 1. **One clamp → MQTT → graph.** S3 + bias circuit + RMS math, publish to Mosquitto,
    see it in HA. Covers ADC, soldering, and the full data path. All the unknowns live here.
-2. **Four clamps, enclosure, mounted at the panel.**
+2. **Four clamps, enclosure, mounted at the panel.** Panel jacks and USB-C panel mount per the Enclosure section.
 3. **Display node UI.** TFT, encoder, buzzer, SHT41, LVGL views, history pulled from HA.
 4. **First C3 room node.** SHT41 publishing, IR receiver to capture remotes.
 5. **IR + presence + automations.** Add IR transmitter and LD2410C, write HA
@@ -192,7 +211,7 @@ room/<name>/ac/state           (assumed state, retained)
 4. Add the MQTT integration pointing at `localhost:1883`.
 5. Tune recorder purge / excludes.
 
-## Current status (2026-11-06)
+## Current status (2026-11-09)
 
 - arduino-cli configured, esp32 core 3.3.12. `hello_battery` (T-Energy-S3) compiles,
   uploads and reports ~4.09 V on USB. Board options pinned in `hello_battery/sketch.yaml`.
@@ -200,9 +219,11 @@ room/<name>/ac/state           (assumed state, retained)
   (ESP32S3 Dev Module, CDC on boot, 16 MB flash, OPI PSRAM); the serial port name will
   differ. Headers soldered 2026-11-06; verify them with `pin_test` (docs/pin-test.md)
   before building the clamp circuit.
-- All parts for phases 1-5 are on hand except cable glands.
+- All parts for phases 1-5 are on hand; USB-C panel-mount extension and needle files on order.
+- `pin_test` done: every header pin verified, TFT + encoder + KEY0 + MH-FMD buzzer wired and
+  working (pin map in docs/pin-test.md).
 - Pi reflashed, Mosquitto running and reachable from the LAN, DuckDNS scripted
   (needs domain + token in `~/duckdns/duck.conf`).
 - Phase 1 sketch (`ac_monitor`) and breadboard diagrams (docs/clamp-circuit.md) ready.
-- Next: run `pin_test`, then build step 1-2 of the clamp circuit, fill
+- Next: build step 1-2 of the clamp circuit, fill
   `ac_monitor/secrets.h`, flash, check `energy/#` on the broker. Then HA on the Pi.
