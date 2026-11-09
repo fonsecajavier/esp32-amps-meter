@@ -44,7 +44,8 @@
 // The module's PNP transistor turns the buzzer ON while I/O is LOW, so the PWM is inverted:
 // the pin idles HIGH (silent) and the on-time is the LOW time. ----
 #define BUZZER    41
-#define BUZZ_DUTY 25         // volume: buzzer on-time out of 1023 per PWM cycle (511 = 50% = LOUD). 25 is quiet.
+#define BUZZ_DUTY 25         // scale volume: buzzer on-time out of 1023 per PWM cycle (511 = 50% = LOUD). 25 is quiet.
+#define UI_DUTY   120        // volume for the short UI tones; they are brief, so they need more to be heard
 #define BUZZ_RES  10         // 10-bit duty resolution
 #define BUZZ_MAX  1023
 #define BUZZ_ACTIVE_LOW 1    // 1 for the MH-FMD module; 0 for a bare buzzer wired pin -> resistor -> buzzer -> GND
@@ -109,18 +110,18 @@ void flush() { tft.drawRGBBitmap(0, 0, canvas.getBuffer(), 320, 240); }
 // loop() silences it. The main loop keeps polling the encoder while a tone plays.
 unsigned long buzzEnd = 0;
 int buzzLevel(int on) { return BUZZ_ACTIVE_LOW ? BUZZ_MAX - on : on; }   // invert for the module
-void beep(int freqHz, int ms) {
+void beep(int freqHz, int ms, int duty = BUZZ_DUTY) {
   ledcChangeFrequency(BUZZER, freqHz, BUZZ_RES);
-  ledcWrite(BUZZER, buzzLevel(BUZZ_DUTY));
+  ledcWrite(BUZZER, buzzLevel(duty));
   buzzEnd = millis() + ms;
 }
 void updateBuzzer() {
   if (buzzEnd && millis() >= buzzEnd) { ledcWrite(BUZZER, buzzLevel(0)); buzzEnd = 0; }
 }
 // Distinct sounds for each control
-void tickTurn()  { beep(2200, 20); }   // encoder turn: short high tick
-void blipPush()  { beep(1400, 60); }   // encoder push: mid blip
-void boopKey0()  { beep(700, 90); }    // KEY0: low boop
+void tickTurn()  { beep(2200, 35, UI_DUTY); }   // encoder turn: short high tick
+void blipPush()  { beep(1400, 90, UI_DUTY); }   // encoder push: mid blip
+void boopKey0()  { beep(700, 140, UI_DUTY); }   // KEY0: low boop
 
 
 void drawHeader() {
