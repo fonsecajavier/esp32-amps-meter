@@ -75,10 +75,11 @@ Everything that crosses the wall of the box, so no cable glands are needed:
 |---|---|---|---|
 | 4x clamp inputs | PJ-392A 3.5 mm panel-mount jacks (solder lugs, threaded barrel + nut) | ~6 mm round, step bit | Tip → GPIO4-7, sleeve → shared 1.65 V mid-rail, ring unconnected. Identify tip/sleeve lugs with the multimeter before soldering (varies by maker). Short wires + heat-shrink on each lug; hold the lug with pliers while soldering, the plastic softens. Buy/keep one spare. |
 | USB-C power + console | USB-C male-to-female panel-mount extension, USB 3.1, two-screw plate (ordered) | ~9 x 3.5 mm slot + 2x M3 | Drill two 4 mm holes side by side, file the web out with a needle file. Plate on the inside, port facing out; if the port ends up recessed, mount from the outside. Zip-tie the pigtail near the DevKit so tugs don't lever the board's port. Full USB passes through, so serial works with the lid closed. |
-| TFT + encoder + KEY0 | Estardyn module on the inside of the clear lid, screen facing out (`docs/img/05-lid-and-box.png`) | ~7 mm hole for the encoder shaft; optional pen hole over KEY0 | Snap-in standoffs whose height equals the encoder body height (measure; likely HC-13) so the shaft passes through the lid and its nut holds the module. No display cutout. WS2812B status LEDs also show through the lid. |
+| TFT + encoder + KEY0 | Estardyn module on the inside of the clear lid, screen facing out (`docs/img/05-lid-and-box.png`) | ~7 mm hole for the encoder shaft; 4x 3 mm (or 2.5 mm) holes at the module corners; optional pen hole over KEY0 | Nylon screw standoffs from the kit (flat-head screw outside, standoff inside), length = encoder body height (measure; the kit's 5-15 mm sizes plus a washer let you match it) so the shaft passes through the lid and its nut holds the module. Nylon rather than snap-in here: a thin hex column and a small screw head are far less visible through the clear lid than 10 mm tape squares. No display cutout. WS2812B status LEDs also show through the lid. |
 
 Inside (see `docs/img/04-mounting-options.png`): snap-in adhesive standoffs (3 mm pin, on
-order) hold the perfboard and the TFT module to the box wall; the perfboard carries the
+order) hold the perfboard and the buzzer module to the box bottom; the TFT module hangs from
+the lid on nylon screw standoffs; the perfboard carries the
 DevKit on two female header rows and the small breakouts on headers; the nylon M2-M4 kit
 supplies the M3 screws for the USB-C plate and any board-on-board stacking. A knot or zip
 tie as strain relief on the pigtail. The jacks are the only metal through the wall and their bodies are plastic, so
