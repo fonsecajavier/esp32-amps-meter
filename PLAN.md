@@ -50,9 +50,11 @@ Local logging (SD card):
   humidity. ~60 bytes/line, ~1 MB/day, ~365 MB/year.
 - Files: `/log/YYYY-MM/YYYY-MM-DD.csv`, append-only, one header line per file. Date from
   the DS3231 (synced to NTP when WiFi is up), so rotation is right even offline.
-- Wear: the card's controller already levels wear across the card; what wears it out is
-  the *count* of writes (each write rewrites a whole flash block, even for 50 bytes) and
-  power loss mid-write. Rules: buffer lines in RAM (PSRAM) and append in 4 KB blocks
+- Wear: flash is rated in erase cycles per block (~1,000 for cheap cards, 3,000-10,000
+  for high-endurance ones) and the card's controller spreads writes over every block, so
+  a 32 GB card is good for tens of terabytes written (TBW). This log writes under 1 GB a
+  year, so wear is a non-issue if writes are batched; what actually kills cards here is
+  a power cut mid-write corrupting the filesystem. Rules: buffer lines in RAM (PSRAM) and append in 4 KB blocks
   (a multiple of the 512 B sector, ~68 samples, ~6 min at 5 s), or after 10 minutes at
   most; never rewrite or edit a file; flush and close after every append; tolerate a torn
   last line when reading. Sector-aligned appends avoid rewriting a partial sector each
