@@ -115,17 +115,20 @@ verified working 2026-11-08.
 | PSH | GPIO18 | Encoder push |
 | K0 | GPIO21 | KEY0 button |
 
-Passive buzzer (2 legs, from the kit):
+Passive buzzer module MH-FMD (kit, blue board, "low-level trigger"):
 
-| Buzzer | Goes to |
+| Module pin | Goes to |
 |---|---|
-| + (long leg / marked +) | 100 Ω resistor, other end to GPIO41 |
-| − | GND |
+| VCC | 3V3 (quieter) or 5V (louder) |
+| GND | GND |
+| I/O | GPIO41 |
 
-The resistor keeps the pin current small and the volume low. `BUZZ_DUTY` in the sketch
-is the volume (25 of 1023 is quiet; 511 is full). Sounds: ascending scale at boot, one
-note per colour of the fill test; tick on encoder turn; blip on encoder push; low boop on
-KEY0. An *active* buzzer won't work here: it has a fixed pitch.
+No resistor: the module's transistor drives the buzzer and already has its own base
+resistor. The board turns the buzzer on while I/O is LOW, so the sketch inverts its PWM
+(`BUZZ_ACTIVE_LOW 1`) and idles the pin HIGH. `BUZZ_DUTY` is the volume (25 of 1023 is
+quiet; 511 is full). Sounds: ascending scale at boot, one note per colour of the fill
+test; tick on encoder turn; blip on encoder push; low boop on KEY0. For a bare 2-leg
+passive buzzer instead: pin → 100 Ω → buzzer → GND and `BUZZ_ACTIVE_LOW 0`.
 
 Encoder and buttons are read with the internal pull-up, so they must connect to GND when
 active. The boot banner prints their idle levels; all four should read 1. If one reads 0

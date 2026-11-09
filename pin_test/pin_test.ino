@@ -17,6 +17,7 @@
 //            KEY0 = dark/light theme             serial keys: t / b / s, c = clear
 // Sounds:    passive buzzer on BUZZER: ascending scale at boot (one note per colour of the
 //            fill test), tick on encoder turn, blip on encoder push, boop on KEY0.
+//            MH-FMD module is low-level trigger: see BUZZ_ACTIVE_LOW.
 
 #include <Adafruit_GFX.h>
 #include <Adafruit_ST7789.h>
@@ -39,10 +40,14 @@
 #define KEY0      21   // module pin K0  (KEY0 button)
 #define STEPS_PER_DETENT 4   // EC11: usually 4 signal edges per click. Set 2 if one click = 2 steps.
 
-// ---- Passive buzzer: GPIO41 -> 100 Ω -> buzzer (+), buzzer (-) -> GND ----
+// ---- Passive buzzer module MH-FMD ("low-level trigger"): VCC -> 3V3, GND -> GND, I/O -> GPIO41.
+// The module's PNP transistor turns the buzzer ON while I/O is LOW, so the PWM is inverted:
+// the pin idles HIGH (silent) and the on-time is the LOW time. ----
 #define BUZZER    41
-#define BUZZ_DUTY 25         // volume: PWM on-time out of 1023 (50% = 511 is LOUD). 25 is quiet.
+#define BUZZ_DUTY 25         // volume: buzzer on-time out of 1023 per PWM cycle (511 = 50% = LOUD). 25 is quiet.
 #define BUZZ_RES  10         // 10-bit duty resolution
+#define BUZZ_MAX  1023
+#define BUZZ_ACTIVE_LOW 1    // 1 for the MH-FMD module; 0 for a bare buzzer wired pin -> resistor -> buzzer -> GND
 
 Adafruit_ST7789 tft(&SPI, TFT_CS, TFT_DC, TFT_RST);
 // Frame buffer: everything is drawn here (320x240x2 = 150 KB of RAM), then pushed to the
@@ -103,13 +108,14 @@ void flush() { tft.drawRGBBitmap(0, 0, canvas.getBuffer(), 320, 240); }
 // Non-blocking: beep() starts a tone and records when it must stop; updateBuzzer() in
 // loop() silences it. The main loop keeps polling the encoder while a tone plays.
 unsigned long buzzEnd = 0;
+int buzzLevel(int on) { return BUZZ_ACTIVE_LOW ? BUZZ_MAX - on : on; }   // invert for the module
 void beep(int freqHz, int ms) {
   ledcChangeFrequency(BUZZER, freqHz, BUZZ_RES);
-  ledcWrite(BUZZER, BUZZ_DUTY);
+  ledcWrite(BUZZER, buzzLevel(BUZZ_DUTY));
   buzzEnd = millis() + ms;
 }
 void updateBuzzer() {
-  if (buzzEnd && millis() >= buzzEnd) { ledcWrite(BUZZER, 0); buzzEnd = 0; }
+  if (buzzEnd && millis() >= buzzEnd) { ledcWrite(BUZZER, buzzLevel(0)); buzzEnd = 0; }
 }
 // Distinct sounds for each control
 void tickTurn()  { beep(2200, 20); }   // encoder turn: short high tick
@@ -221,7 +227,7 @@ void setup() {
   Serial.begin(115200);              // USB port
   Serial0.begin(115200);             // UART port (GPIO43/44 -> CH343)
   pinMode(TFT_BL, OUTPUT); digitalWrite(TFT_BL, HIGH);
-  ledcAttach(BUZZER, 1000, BUZZ_RES); ledcWrite(BUZZER, 0);
+  ledcAttach(BUZZER, 1000, BUZZ_RES); ledcWrite(BUZZER, buzzLevel(0));   // silent: idle HIGH on the module
   pinMode(ENC_A, INPUT_PULLUP); pinMode(ENC_B, INPUT_PULLUP);
   pinMode(ENC_SW, INPUT_PULLUP); pinMode(KEY0, INPUT_PULLUP);
   SPI.begin(TFT_SCK, -1, TFT_MOSI, TFT_CS);
