@@ -45,7 +45,7 @@
 // the pin idles HIGH (silent) and the on-time is the LOW time. ----
 #define BUZZER    41
 #define BUZZ_DUTY 25         // scale volume: buzzer on-time out of 1023 per PWM cycle (511 = 50% = LOUD). 25 is quiet.
-#define UI_DUTY   120        // volume for the short UI tones; they are brief, so they need more to be heard
+#define UI_DUTY   25         // volume for the short UI tones (same as the scale)
 #define BUZZ_RES  10         // 10-bit duty resolution
 #define BUZZ_MAX  1023
 #define BUZZ_ACTIVE_LOW 1    // 1 for the MH-FMD module; 0 for a bare buzzer wired pin -> resistor -> buzzer -> GND
