@@ -26,9 +26,13 @@ DevKitC-1 N16R8 pin notes:
 | Current sensing | 4x SCT-013-030 clamps | GPIO4, 5, 6, 7 (ADC1) | 1 V RMS at 30 A. Each needs a mid-rail bias: 2x 10k divider + 10 µF cap (from the kit). ADC2 is unusable while WiFi is on. |
 | Display | 2" TFT module (320x240, ST7789) | SDA→11, SCL→12, CS→10, DC→15, RES→16, BLK→17, VDD→3V3 | Verified with Adafruit ST7789 + frame buffer in `pin_test`. LVGL + LovyanGFX later. |
 | Input | EC11 encoder + KEY0 (on the TFT module) | TRA→13, TRB→14, PSH→18, K0→21 | Active LOW, internal pull-ups. Verified in `pin_test`. |
-| Ambient climate | SHT41 | SDA, SCL (I2C) | Learning / laundry room climate |
-| Alerts | Passive buzzer module | 1 PWM GPIO | Needs LEDC tone. WiFi lost, broker lost, AC over threshold, UI clicks |
-| Status LEDs | 4-6x WS2812B via SN74AHCT125N | 1 data GPIO | One per AC, colour by load; WiFi/broker state. 5 V supply. |
+| Ambient climate | SHT41 | SDA→8, SCL→9 (I2C, 3V3) | Laundry room temperature/humidity, logged and published. Shares the I2C bus with the RTC. |
+| Real-time clock | DS3231 module (ZS-042/HW-084, with AT24C32 EEPROM) | SDA→8, SCL→9 (I2C), VCC→3V3 | Correct timestamps and file dates after a power cut, before WiFi/NTP is back. Synced from NTP whenever WiFi is up. **VCC on 3V3, not 5V**: its I2C pull-ups go to VCC. Trickle-charge circuit is harmless at 3.3 V with a CR2032. |
+| Local log | MicroSD reader (3.3 V SPI, 6 pins) | own SPI bus: SCK→39, MOSI→40, MISO→42, CS→47, VCC→3V3 | Source of truth for readings; see "Local logging" below. Separate bus so SD writes never stall the TFT (the TFT bus's MISO pin, 13, is the encoder). |
+| Alerts | Passive buzzer module MH-FMD | I/O→41 (LEDC, inverted: low-level trigger) | Verified in `pin_test`. WiFi lost, broker lost, AC over threshold, UI clicks |
+| Status LEDs | 4-6x WS2812B via SN74AHCT125N | data→1 (or 2) | One per AC, colour by load; WiFi/broker state. 5 V supply. |
+
+Pin budget after this table: GPIO2 and whichever of 38/48 is not the on-board RGB LED remain free.
 
 Firmware design:
 - Core 0: ADC continuous (DMA) sampling of 4 channels, RMS over several mains cycles.
@@ -40,6 +44,23 @@ Firmware design:
 - Publishes current / apparent power per AC to MQTT. Current-only gives apparent
   power; inverter minisplits have PF ~0.9–0.98 so the error is small and consistent.
   Optional later: add a ZMPT101B voltage sensor for real power.
+
+Local logging (SD card):
+- What: one CSV line per sample interval (5 s to start): epoch, I1..I4 (A), temperature,
+  humidity. ~60 bytes/line, ~1 MB/day, ~365 MB/year.
+- Files: `/log/YYYY-MM/YYYY-MM-DD.csv`, append-only, one header line per file. Date from
+  the DS3231 (synced to NTP when WiFi is up), so rotation is right even offline.
+- Wear: the card's controller already levels wear across the card; what wears it out is
+  the *count* of writes (each write rewrites a whole flash block, even for 50 bytes) and
+  power loss mid-write. Rules: buffer lines in RAM (PSRAM) and append once per minute in
+  one write (~500k writes/year instead of ~6M); never rewrite or edit a file; flush and
+  close after every append; tolerate a torn last line when reading. Use a 32 GB
+  "high endurance" (dashcam) card: the spare capacity is wear budget.
+- Rotation: keep 24 months, delete older month folders at boot and at month change.
+- Role: the Pi gets live data via MQTT; the card is the record that survives WiFi/broker
+  outages. Later: backfill publish of intervals the broker missed. Not in phase 1.
+- Failure handling: if `SD.begin` fails, log to serial/TFT, keep publishing, retry every
+  minute. A missing card must never stop the monitor.
 
 ### Room nodes — ESP32-C3 (x4), one per minisplit room
 
@@ -138,8 +159,8 @@ From the "Etiquetas para componentes ESP32" chat export (20 pages, complete).
 
 | Component | Interface | Role | Use it? |
 |---|---|---|---|
-| DS3231SN RTC + AT24C32 EEPROM | I2C | Timestamps when WiFi/NTP is down; EEPROM for calibration (NVS also works) | Optional |
-| MicroSD reader | SPI, 3.3 V | Buffer readings while the broker is unreachable | Optional |
+| DS3231SN RTC + AT24C32 EEPROM (ZS-042/HW-084) | I2C | Timestamps and file dates when WiFi/NTP is down. Run at 3V3. | Yes, main node |
+| MicroSD reader, 3.3 V, 6-pin, headers unsoldered | SPI | Local CSV log of clamps + climate (see Local logging). Needs a high-endurance 32 GB card. | Yes, main node |
 | Perfboard, double-sided, 2x8 to 7x9 cm | — | Final soldered assembly of the clamp front-end | Yes |
 | Nylon standoffs M2 to M4 | — | Mounting boards in the enclosure | Yes |
 | Dupont wires 15 cm (M-M, M-F, F-F) | — | Prototyping | Yes |
@@ -160,6 +181,7 @@ breadboard power supply module, jumper wires.
 - Needle file set for the USB-C slot.
 - Snap-in adhesive PCB standoffs, 3 mm pin (board-to-wall mounting).
 - Female pin headers 2.54 mm, 1x40, ~10 strips (DevKit sockets on the perfboard, breakouts). A couple of male 1x40 strips as spares.
+- MicroSD card, 32 GB, high-endurance type (dashcam). CR2032 cell for the DS3231 if the module came without one.
 - USB power supplies and cables: on hand.
 
 ## Architecture
@@ -203,6 +225,9 @@ room/<name>/ac/state           (assumed state, retained)
 
 1. **One clamp → MQTT → graph.** S3 + bias circuit + RMS math, publish to Mosquitto,
    see it in HA. Covers ADC, soldering, and the full data path. All the unknowns live here.
+   Then, each as its own small step on the main node: SHT41 on I2C (show on the TFT),
+   DS3231 (set from NTP, read back at boot), SD logging (daily CSV, minute-batched
+   appends, rotation).
 2. **Four clamps, enclosure, mounted at the panel.** Panel jacks and USB-C panel mount per the Enclosure section.
 3. **Display node UI.** TFT, encoder, buzzer, SHT41, LVGL views, history pulled from HA.
 4. **First C3 room node.** SHT41 publishing, IR receiver to capture remotes.
