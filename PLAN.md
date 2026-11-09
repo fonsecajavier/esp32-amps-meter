@@ -158,6 +158,7 @@ breadboard power supply module, jumper wires.
 - USB-C panel-mount extension cable (ordered, see Enclosure). Cable glands are no longer needed.
 - Needle file set for the USB-C slot.
 - Snap-in adhesive PCB standoffs, 3 mm pin (board-to-wall mounting).
+- Female pin headers 2.54 mm, 1x40, ~10 strips (DevKit sockets on the perfboard, breakouts). A couple of male 1x40 strips as spares.
 - USB power supplies and cables: on hand.
 
 ## Architecture
