@@ -186,6 +186,7 @@ breadboard power supply module, jumper wires.
 - Needle file set for the USB-C slot.
 - Snap-in adhesive PCB standoffs, 3 mm pin (board-to-wall mounting).
 - Female pin headers 2.54 mm, 1x40, ~10 strips (DevKit sockets on the perfboard, breakouts). A couple of male 1x40 strips as spares.
+- Second ESP32-S3-DevKitC-1 N16R8 for the enclosure (headers pins-down), unless the first one is reworked.
 - MicroSD card, 32 GB, high-endurance type (dashcam). CR2032 cell for the DS3231 if the module came without one.
 - USB power supplies and cables: on hand.
 
@@ -253,8 +254,11 @@ room/<name>/ac/state           (assumed state, retained)
   uploads and reports ~4.09 V on USB. Board options pinned in `hello_battery/sketch.yaml`.
 - Main node switched to the ESP32-S3-DevKitC-1 N16R8. Same FQBN options apply
   (ESP32S3 Dev Module, CDC on boot, 16 MB flash, OPI PSRAM); the serial port name will
-  differ. Headers soldered 2026-11-06; verify them with `pin_test` (docs/pin-test.md)
-  before building the clamp circuit.
+  differ. Headers soldered 2026-11-06, but **pins up, on the component side**: this board
+  can't plug into a breadboard or the perfboard's female headers. It stays the bench board
+  (female Dupont wires onto the pins). Options for the box: a second DevKitC-1 N16R8
+  soldered pins-down (preferred), flip this one upside down into the headers, or cut the
+  plastic strip and desolder pin by pin. Decide before the perfboard.
 - All parts for phases 1-5 are on hand; USB-C panel-mount extension and needle files on order.
 - `pin_test` done: every header pin verified, TFT + encoder + KEY0 + MH-FMD buzzer wired and
   working (pin map in docs/pin-test.md).
