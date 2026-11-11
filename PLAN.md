@@ -281,6 +281,10 @@ room/<name>/ac/state           (assumed state, retained)
 - Phase 1 sketch (`ac_monitor`) and breadboard diagrams (docs/clamp-circuit.md) ready.
 - Clamp channel 1 built on the breadboard (bias divider 1.65 V verified, jack, GPIO4),
   `ac_monitor` flashed: WiFi, MQTT and `energy/#` on the Pi all verified; idle reads
-  0.00 A after noise handling. Waiting on a split cord / line splitter for a real current.
-- Next: real-current test on one conductor, fill
+  0.00 A after noise handling. First real current: 90 W fan on one conductor of a split
+  cord reads 0.97-1.08 A (plausible for PF ~0.8), clean on/off step. Calibration check
+  against a resistive load (bulb / dryer on low) still pending.
+- Open question: are all four minisplit circuits 220 V? `MAINS_VOLTAGE` is per sketch today;
+  make it per channel if any is 110 V.
+- Next: calibration load, fill
   then clamps 2-4, then HA on the Pi.
