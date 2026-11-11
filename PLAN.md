@@ -68,8 +68,9 @@ Local logging (SD card):
   minute. A missing card must never stop the monitor. Never auto-format on mount failure
   (the SD library offers it): alert on the TFT and MQTT instead.
 - Corruption defences, in layers: (1) the write pattern above; (2) reader skips a torn
-  last line, rotation deletes whole folders, never edits files; (3) hold-up on the
-  perfboard, where 5 V arrives: Schottky diode in series, ~10,000 µF / 6.3 V across
+  last line, rotation deletes whole folders, never edits files; (3) **deferred, not
+  before the perfboard build (decided 2026-11-11)**: hold-up on the perfboard, where 5 V
+  arrives: Schottky diode in series, ~10,000 µF / 6.3 V across
   (t = C·ΔV/I: ~47 ms at 150 mA with 0.7 V headroom, enough to finish a 4 KB append),
   and a 10k/10k divider from 5 V to GPIO2 so the firmware skips starting a write below
   ~4.6 V. Requires feeding the board via the 5V pin, not the DevKit's USB port;
