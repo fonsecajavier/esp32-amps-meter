@@ -279,5 +279,8 @@ room/<name>/ac/state           (assumed state, retained)
 - Pi reflashed, Mosquitto running and reachable from the LAN, DuckDNS scripted
   (needs domain + token in `~/duckdns/duck.conf`).
 - Phase 1 sketch (`ac_monitor`) and breadboard diagrams (docs/clamp-circuit.md) ready.
-- Next: build step 1-2 of the clamp circuit, fill
-  `ac_monitor/secrets.h`, flash, check `energy/#` on the broker. Then HA on the Pi.
+- Clamp channel 1 built on the breadboard (bias divider 1.65 V verified, jack, GPIO4),
+  `ac_monitor` flashed: WiFi, MQTT and `energy/#` on the Pi all verified; idle reads
+  0.00 A after noise handling. Waiting on a split cord / line splitter for a real current.
+- Next: real-current test on one conductor, fill
+  then clamps 2-4, then HA on the Pi.

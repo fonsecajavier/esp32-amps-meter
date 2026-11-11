@@ -81,6 +81,18 @@ that, typically 3 to 15 A.
 5. Clamp plugged into the jack, clamped around **one** conductor of the AC circuit.
    Around both conductors the fields cancel and you read zero.
 
+Two things seen on the first build (2026-11-11):
+
+- With `pin_test` still running, tip, sleeve and the mid-rail all read **1.92 V** instead of
+  1.65 V. Its touch mode puts an internal pull-up on GPIO4, which tugs the mid-rail up
+  through the clamp's burden resistor. Flashing `ac_monitor` (analog input, no pull-up)
+  brought all three back to 1.65 V. Any sketch that owns GPIO4 must leave it as a plain
+  analog input.
+- No-load reading on the breadboard was 0.11-0.21 A (ADC + breadboard + WiFi noise, about
+  0.5 % of range). `ac_monitor` now averages three windows and subtracts a measured
+  `NOISE_RMS_AMPS` (0.16 A) in quadrature; idle then reads 0.00 A. Re-measure the constant
+  on the perfboard.
+
 ## Checking before flashing
 
 With a multimeter, DC between row M and GND should read about 1.65 V. If it reads 0 or
