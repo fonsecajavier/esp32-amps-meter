@@ -25,6 +25,7 @@
 #include <Wire.h>
 #include <Adafruit_SHT4x.h>
 #include <RTClib.h>
+#include <SD.h>
 #include <WiFi.h>
 #include <time.h>
 #if __has_include("secrets.h")
@@ -64,6 +65,14 @@ enum NtpState { NTP_OFF, NTP_WAIT_WIFI, NTP_WAIT_TIME, NTP_DONE };
 NtpState ntp = NTP_OFF;
 String localClock(bool withDate = false);   // explicit: Arduino skips prototypes for default args
 
+// ---- MicroSD reader (3.3 V, 6-pin) on its own SPI bus (HSPI), separate from the TFT ----
+#define SD_SCK    39
+#define SD_MOSI   40
+#define SD_MISO   42
+#define SD_CS     47
+SPIClass sdSPI(HSPI);
+bool sdOk = false;
+
 // ---- Passive buzzer module MH-FMD ("low-level trigger"): VCC -> 3V3, GND -> GND, I/O -> GPIO41.
 // The module's PNP transistor turns the buzzer ON while I/O is LOW, so the PWM is inverted:
 // the pin idles HIGH (silent) and the on-time is the LOW time. ----
@@ -82,7 +91,7 @@ GFXcanvas16 canvas(320, 240);
 // Pins the display and the encoder use are left out of the test list.
 const int TEST_PINS[] = {
   0, 1, 2, 3, 4, 5, 6, 7,
-  38, 39, 40, 42, 45, 46, 47, 48
+  38, 45, 46, 48
 };
 const int N = sizeof(TEST_PINS) / sizeof(TEST_PINS[0]);
 // Skipped on purpose:
@@ -90,7 +99,7 @@ const int N = sizeof(TEST_PINS) / sizeof(TEST_PINS[0]);
 //   GPIO35-37    wired to the 8 MB OPI PSRAM on the N16R8. Never drive or short them.
 //   GPIO43, 44   UART0 TX/RX to the CH343: the log also goes out the "UART" USB port.
 //   GPIO10-12, 15-17   the TFT.   GPIO13, 14, 18, 21   encoder + KEY0.   GPIO41   buzzer.
-//   GPIO8, 9     I2C (SHT41, RTC).
+//   GPIO8, 9     I2C (SHT41, RTC).   GPIO39, 40, 42, 47   SD card SPI.
 
 enum Mode { TOUCH, BLINK, SEQUENCE };
 Mode mode = TOUCH;
@@ -225,7 +234,7 @@ void printPinList() {
   String s = "Test pins (" + String(N) + "): ";
   for (int i = 0; i < N; i++) s += "GPIO" + String(TEST_PINS[i]) + (i < N - 1 ? ", " : "");
   logLine(s, K_DIM);
-  logLine("Skipped: 19/20 USB, 35-37 PSRAM, 43/44 UART, 10-12 15-17 TFT, 13 14 18 21 encoder, 41 buzzer, 8 9 I2C.", K_DIM);
+  logLine("Skipped: 19/20 USB, 35-37 PSRAM, 43/44 UART, 10-12 15-17 TFT, 13 14 18 21 encoder, 41 buzzer, 8 9 I2C, 39 40 42 47 SD.", K_DIM);
 }
 
 void setAllOutput(int level) {
@@ -309,6 +318,7 @@ void setup() {
 #else
   logLine("No secrets.h: WiFi/NTP off. Key 'n' needs it.", K_DIM);
 #endif
+  sdMount();
   enterMode(TOUCH);
 }
 
@@ -319,6 +329,7 @@ void handleKey(char c) {
   else if (c == 's' || c == 'S') enterMode(SEQUENCE);
   else if (c == 'c' || c == 'C') clearLog();
   else if (c == 'n' || c == 'N') startNtp();
+  else if (c == 'd' || c == 'D') sdMount();
 }
 
 void checkSerial() {
@@ -421,6 +432,27 @@ void loopSequence() {
   logLine(lastPin + " HIGH", K_WARN);
   idx = (idx + 1) % N;
   if (idx == 0) logLine("--- cycle done ---", K_DIM);
+}
+
+// ---------------------------------------------------------------- SD card
+// Mount, report the card, append one line to /pin_test.txt and read the file back.
+void sdMount() {
+  sdSPI.begin(SD_SCK, SD_MISO, SD_MOSI, SD_CS);
+  sdOk = SD.begin(SD_CS, sdSPI, 20000000);
+  if (!sdOk) { logLine("SD: no card / mount failed. Check wiring, FAT32, card seated.", K_BAD); return; }
+  const char* type = SD.cardType() == CARD_SDHC ? "SDHC" : SD.cardType() == CARD_SD ? "SD" : SD.cardType() == CARD_MMC ? "MMC" : "?";
+  logLine("SD: " + String(type) + " " + String(SD.cardSize() / (1024ull * 1024 * 1024)) + " GB, " +
+          String(SD.usedBytes() / (1024ull * 1024)) + " MB used", K_OK);
+  File f = SD.open("/pin_test.txt", FILE_APPEND);
+  if (!f) { logLine("SD: can't open /pin_test.txt for append", K_BAD); return; }
+  String line = (rtcOk ? localClock(true) : String("no-rtc")) + " boot, " + (shtOk ? String(lastT, 1) + " C" : "no SHT41");
+  f.println(line); f.flush(); f.close();
+  f = SD.open("/pin_test.txt");
+  int lines = 0; String last;
+  while (f && f.available()) { last = f.readStringUntil('\n'); lines++; }
+  if (f) f.close();
+  last.trim();
+  logLine("SD: /pin_test.txt has " + String(lines) + " lines, last: " + last, K_INFO);
 }
 
 // ---------------------------------------------------------------- clock
