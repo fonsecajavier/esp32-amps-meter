@@ -22,6 +22,8 @@
 #include <Adafruit_GFX.h>
 #include <Adafruit_ST7789.h>
 #include <SPI.h>
+#include <Wire.h>
+#include <Adafruit_SHT4x.h>
 
 // ---- TFT wiring (ST7789 240x320, SPI). Module pin labels in the comments. ----
 #define TFT_SCK   12   // module pin SCL
@@ -40,6 +42,13 @@
 #define KEY0      21   // module pin K0  (KEY0 button)
 #define STEPS_PER_DETENT 4   // EC11: usually 4 signal edges per click. Set 2 if one click = 2 steps.
 
+// ---- I2C bus: SHT41 (0x44) now, DS3231 (0x68) + its EEPROM (0x57) later ----
+#define I2C_SDA   8
+#define I2C_SCL   9
+Adafruit_SHT4x sht4;
+bool shtOk = false;
+float lastT = NAN, lastRH = NAN;
+
 // ---- Passive buzzer module MH-FMD ("low-level trigger"): VCC -> 3V3, GND -> GND, I/O -> GPIO41.
 // The module's PNP transistor turns the buzzer ON while I/O is LOW, so the PWM is inverted:
 // the pin idles HIGH (silent) and the on-time is the LOW time. ----
@@ -57,7 +66,7 @@ GFXcanvas16 canvas(320, 240);
 
 // Pins the display and the encoder use are left out of the test list.
 const int TEST_PINS[] = {
-  0, 1, 2, 3, 4, 5, 6, 7, 8, 9,
+  0, 1, 2, 3, 4, 5, 6, 7,
   38, 39, 40, 42, 45, 46, 47, 48
 };
 const int N = sizeof(TEST_PINS) / sizeof(TEST_PINS[0]);
@@ -66,6 +75,7 @@ const int N = sizeof(TEST_PINS) / sizeof(TEST_PINS[0]);
 //   GPIO35-37    wired to the 8 MB OPI PSRAM on the N16R8. Never drive or short them.
 //   GPIO43, 44   UART0 TX/RX to the CH343: the log also goes out the "UART" USB port.
 //   GPIO10-12, 15-17   the TFT.   GPIO13, 14, 18, 21   encoder + KEY0.   GPIO41   buzzer.
+//   GPIO8, 9     I2C (SHT41, RTC).
 
 enum Mode { TOUCH, BLINK, SEQUENCE };
 Mode mode = TOUCH;
@@ -94,7 +104,8 @@ uint16_t col(Kind k) {
 
 // ---------------------------------------------------------------- TFT log
 // Landscape 320x240. Header 28 px, then 13 lines of size-2 text (16 px each, 26 chars).
-const int HDR_H = 28, LINE_H = 16, LINES = 13, COLS = 26;
+const int HDR_H = 28, LINE_H = 16, LINES = 12, COLS = 26;
+const int STATUS_Y = HDR_H + 4 + LINES * LINE_H;   // bottom status line (climate)
 struct Line { String s; Kind k; };
 Line lines[LINES];
 int lineCount = 0;
@@ -142,6 +153,15 @@ void drawHeader() {
   }
 }
 
+void drawStatus() {
+  canvas.fillRect(0, STATUS_Y - 2, 320, 240 - STATUS_Y + 2, th->header);
+  canvas.setTextSize(2); canvas.setTextColor(th->title, th->header);
+  canvas.setCursor(6, STATUS_Y);
+  if (!shtOk)            canvas.print("SHT41: not found");
+  else if (isnan(lastT)) canvas.print("SHT41: reading...");
+  else { canvas.print(lastT, 1); canvas.print(" C   "); canvas.print(lastRH, 0); canvas.print(" %RH"); }
+}
+
 void drawLog() {
   canvas.fillRect(0, HDR_H, 320, 240 - HDR_H, th->bg);
   canvas.setTextSize(2);
@@ -153,7 +173,7 @@ void drawLog() {
 }
 
 // Redraw the whole frame in RAM and push it once.
-void render() { drawHeader(); drawLog(); flush(); }
+void render() { drawHeader(); drawLog(); drawStatus(); flush(); }
 
 void pushLine(const String& s, Kind k) {
   if (lineCount == LINES) {
@@ -186,7 +206,7 @@ void printPinList() {
   String s = "Test pins (" + String(N) + "): ";
   for (int i = 0; i < N; i++) s += "GPIO" + String(TEST_PINS[i]) + (i < N - 1 ? ", " : "");
   logLine(s, K_DIM);
-  logLine("Skipped: 19/20 USB, 35-37 PSRAM, 43/44 UART, 10-12 15-17 TFT, 13 14 18 21 encoder, 41 buzzer.", K_DIM);
+  logLine("Skipped: 19/20 USB, 35-37 PSRAM, 43/44 UART, 10-12 15-17 TFT, 13 14 18 21 encoder, 41 buzzer, 8 9 I2C.", K_DIM);
 }
 
 void setAllOutput(int level) {
@@ -231,6 +251,7 @@ void setup() {
   ledcAttach(BUZZER, 1000, BUZZ_RES); ledcWrite(BUZZER, buzzLevel(0));   // silent: idle HIGH on the module
   pinMode(ENC_A, INPUT_PULLUP); pinMode(ENC_B, INPUT_PULLUP);
   pinMode(ENC_SW, INPUT_PULLUP); pinMode(KEY0, INPUT_PULLUP);
+  Wire.begin(I2C_SDA, I2C_SCL);
   SPI.begin(TFT_SCK, -1, TFT_MOSI, TFT_CS);
   tft.init(240, 320);                // panel is 240 wide x 320 tall in portrait
   tft.setSPISpeed(40000000);
@@ -254,6 +275,10 @@ void setup() {
   logLine("Encoder: turn = mode, push = clear. KEY0 = theme. Serial: t b s c", K_DIM);
   logLine(String("Idle levels: A=") + digitalRead(ENC_A) + " B=" + digitalRead(ENC_B) +
           " SW=" + digitalRead(ENC_SW) + " KEY0=" + digitalRead(KEY0) + " (expect all 1)", K_DIM);
+  i2cScan();
+  shtOk = sht4.begin(&Wire);
+  if (shtOk) { sht4.setPrecision(SHT4X_HIGH_PRECISION); sht4.setHeater(SHT4X_NO_HEATER); }
+  logLine(shtOk ? "SHT41 found at 0x44" : "SHT41 NOT found: check SDA->8, SCL->9, VCC->3V3", shtOk ? K_OK : K_BAD);
   enterMode(TOUCH);
 }
 
@@ -367,8 +392,32 @@ void loopSequence() {
   if (idx == 0) logLine("--- cycle done ---", K_DIM);
 }
 
+// List every I2C device that answers. 0x44 = SHT41, 0x68 = DS3231, 0x57 = its EEPROM.
+void i2cScan() {
+  String found = "I2C scan:";
+  int n = 0;
+  for (uint8_t a = 1; a < 127; a++) {
+    Wire.beginTransmission(a);
+    if (Wire.endTransmission() == 0) { found += " 0x" + String(a, HEX); n++; }
+  }
+  logLine(n ? found : "I2C scan: nothing answers (wiring?)", n ? K_INFO : K_BAD);
+}
+
+// Read the SHT41 every 5 s; log it and refresh the status line.
+void loopClimate() {
+  static unsigned long t = 0;
+  if (!shtOk || millis() - t < 5000) return;
+  t = millis();
+  sensors_event_t hum, temp;
+  if (sht4.getEvent(&hum, &temp)) {
+    lastT = temp.temperature; lastRH = hum.relative_humidity;
+    logLine("SHT41: " + String(lastT, 2) + " C  " + String(lastRH, 1) + " %RH", K_INFO);
+  } else logLine("SHT41: read failed", K_BAD);
+}
+
 void loop() {
   updateBuzzer();
+  loopClimate();
   checkSerial();
   checkEncoder();
   checkButtons();
