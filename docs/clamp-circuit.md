@@ -75,7 +75,8 @@ that, typically 3 to 15 A.
 
 1. Power rails: 3V3 and GND from the DevKitC-1 to the breadboard rails.
 2. R1 from 3V3 rail to an empty row (call it row M). R2 from row M to GND rail.
-3. C1: + leg in row M, − leg in GND rail.
+3. C1: + leg in row M, − leg in GND rail. 10 µF is the drawn value; anything from 10 to 100 µF
+   works (bigger is steadier, only slower to settle at power-up). Built with 100 µF.
 4. Jack SLEEVE to row M. Jack TIP to GPIO4. Leave RING unconnected.
 5. Clamp plugged into the jack, clamped around **one** conductor of the AC circuit.
    Around both conductors the fields cancel and you read zero.
