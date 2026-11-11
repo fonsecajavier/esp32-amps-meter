@@ -128,6 +128,24 @@ At boot the sketch scans the I2C bus and prints what answers (`I2C scan: 0x44` i
 SHT41; the DS3231 will add 0x68 and 0x57). A reading is logged every 5 s and shown on the
 TFT's bottom line. "nothing answers" means SDA/SCL swapped or a loose wire.
 
+DS3231 RTC module (ZS-042 / HW-084, I2C, verified 2026-11-11):
+
+| DS3231 pin | Goes to |
+|---|---|
+| VCC | 3V3 (not 5V: its I2C pull-ups go to VCC) |
+| GND | GND |
+| SDA | GPIO8 (shared with the SHT41) |
+| SCL | GPIO9 (shared with the SHT41) |
+| 32K, SQW | leave unconnected |
+
+The module's second 4-pin row is the same four signals, for daisy-chaining. The scan shows
+`0x68` (clock) and `0x57` (its EEPROM). At boot the sketch prints the RTC time, or "lost
+power" if it has never been set. With WiFi credentials in `pin_test/secrets.h` (copy
+`secrets.h.example`, gitignored) the sketch connects, gets UTC from NTP and writes it into
+the DS3231; key `n` forces a resync. The clock shows on the right of the TFT status line,
+green once synced this session. Time zone is `TZ_STRING` at the top of the sketch
+(Colombia, UTC-5). Fit a CR2032 so the time survives power cuts.
+
 Passive buzzer module MH-FMD (kit, blue board, "low-level trigger"):
 
 | Module pin | Goes to |

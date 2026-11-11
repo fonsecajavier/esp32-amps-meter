@@ -261,8 +261,8 @@ room/<name>/ac/state           (assumed state, retained)
   soldered pins-down (preferred), flip this one upside down into the headers, or cut the
   plastic strip and desolder pin by pin. Decide before the perfboard.
 - All parts for phases 1-5 are on hand; USB-C panel-mount extension and needle files on order.
-- `pin_test` done: every header pin verified, TFT + encoder + KEY0 + MH-FMD buzzer wired and
-  working (pin map in docs/pin-test.md).
+- `pin_test` done: every header pin verified, TFT + encoder + KEY0 + MH-FMD buzzer, SHT41 and
+  DS3231 (NTP-synced over WiFi) wired and working (pin map in docs/pin-test.md).
 - Pi reflashed, Mosquitto running and reachable from the LAN, DuckDNS scripted
   (needs domain + token in `~/duckdns/duck.conf`).
 - Phase 1 sketch (`ac_monitor`) and breadboard diagrams (docs/clamp-circuit.md) ready.
