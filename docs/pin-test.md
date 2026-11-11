@@ -115,6 +115,19 @@ verified working 2026-11-08.
 | PSH | GPIO18 | Encoder push |
 | K0 | GPIO21 | KEY0 button |
 
+SHT41 temperature/humidity breakout (I2C, verified 2026-11-11):
+
+| SHT41 pin | Goes to |
+|---|---|
+| VCC / VIN | 3V3 |
+| GND | GND |
+| SDA | GPIO8 |
+| SCL | GPIO9 |
+
+At boot the sketch scans the I2C bus and prints what answers (`I2C scan: 0x44` is the
+SHT41; the DS3231 will add 0x68 and 0x57). A reading is logged every 5 s and shown on the
+TFT's bottom line. "nothing answers" means SDA/SCL swapped or a loose wire.
+
 Passive buzzer module MH-FMD (kit, blue board, "low-level trigger"):
 
 | Module pin | Goes to |
@@ -149,7 +162,7 @@ out of the test list while the module is attached.
 | GPIO19, GPIO20 | Native USB D−/D+. That's the serial console you're reading. |
 | GPIO35, 36, 37 | Wired to the 8 MB OPI PSRAM on the N16R8. Driving them or shorting them crashes the board. Never connect anything here. |
 | TX/RX (GPIO43/44) | UART0 to the CH343 chip: the log's second output. |
-| GPIO10-18, 21, 41 | Used by the TFT module and the buzzer (see above). Remove the module and put them back in `TEST_PINS[]` to test them. |
+| GPIO8-18, 21, 41 | Used by the SHT41 (I2C), the TFT module and the buzzer (see above). Remove the module and put them back in `TEST_PINS[]` to test them. |
 | 3V3, 5V, RST | Power and reset, not GPIO. Don't probe 3V3 or 5V with the LED probe: nothing dangerous happens (the resistor limits current) but it tells you nothing. |
 
 Don't press reset while the probe is on GPIO0, 45 or 46: those pins are read at boot to
