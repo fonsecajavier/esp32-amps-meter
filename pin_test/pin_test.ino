@@ -435,7 +435,8 @@ String localClock(bool withDate) {
 void startNtp() {
 #if HAVE_WIFI
   if (WiFi.status() != WL_CONNECTED) { logLine("WiFi not connected yet", K_WARN); ntp = NTP_WAIT_WIFI; return; }
-  configTime(0, 0, "pool.ntp.org", "time.google.com");   // UTC from NTP
+  // configTime() would reset TZ to UTC; configTzTime keeps our zone for localtime().
+  configTzTime(TZ_STRING, "pool.ntp.org", "time.google.com");
   ntp = NTP_WAIT_TIME;
   logLine("NTP: requesting time...", K_DIM);
 #else
