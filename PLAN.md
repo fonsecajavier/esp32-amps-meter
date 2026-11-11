@@ -65,7 +65,15 @@ Local logging (SD card):
 - Role: the Pi gets live data via MQTT; the card is the record that survives WiFi/broker
   outages. Later: backfill publish of intervals the broker missed. Not in phase 1.
 - Failure handling: if `SD.begin` fails, log to serial/TFT, keep publishing, retry every
-  minute. A missing card must never stop the monitor.
+  minute. A missing card must never stop the monitor. Never auto-format on mount failure
+  (the SD library offers it): alert on the TFT and MQTT instead.
+- Corruption defences, in layers: (1) the write pattern above; (2) reader skips a torn
+  last line, rotation deletes whole folders, never edits files; (3) hold-up: a 1000 µF
+  cap across the 5 V input plus a divider from 5 V to a spare ADC pin (GPIO2) so the
+  firmware skips starting a write while the input is sagging (perfboard phase);
+  (4) a card with power-loss protection (industrial / high-endurance); never pull the
+  card while powered; (5) the Pi holds every reading via MQTT/HA, so the card is a local
+  copy, not the only copy.
 
 ### Room nodes — ESP32-C3 (x4), one per minisplit room
 
