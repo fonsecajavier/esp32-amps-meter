@@ -24,6 +24,16 @@
 #include <SPI.h>
 #include <Wire.h>
 #include <Adafruit_SHT4x.h>
+#include <RTClib.h>
+#include <WiFi.h>
+#include <time.h>
+#if __has_include("secrets.h")
+  #include "secrets.h"          // WIFI_SSID / WIFI_PASS: enables NTP sync of the RTC
+  #define HAVE_WIFI 1
+#else
+  #define HAVE_WIFI 0
+#endif
+#define TZ_STRING "<-05>5"     // Colombia: UTC-5, no DST. RTC itself is kept in UTC.
 
 // ---- TFT wiring (ST7789 240x320, SPI). Module pin labels in the comments. ----
 #define TFT_SCK   12   // module pin SCL
@@ -48,6 +58,11 @@
 Adafruit_SHT4x sht4;
 bool shtOk = false;
 float lastT = NAN, lastRH = NAN;
+RTC_DS3231 rtc;
+bool rtcOk = false;
+enum NtpState { NTP_OFF, NTP_WAIT_WIFI, NTP_WAIT_TIME, NTP_DONE };
+NtpState ntp = NTP_OFF;
+String localClock(bool withDate = false);   // explicit: Arduino skips prototypes for default args
 
 // ---- Passive buzzer module MH-FMD ("low-level trigger"): VCC -> 3V3, GND -> GND, I/O -> GPIO41.
 // The module's PNP transistor turns the buzzer ON while I/O is LOW, so the PWM is inverted:
@@ -159,7 +174,11 @@ void drawStatus() {
   canvas.setCursor(6, STATUS_Y);
   if (!shtOk)            canvas.print("SHT41: not found");
   else if (isnan(lastT)) canvas.print("SHT41: reading...");
-  else { canvas.print(lastT, 1); canvas.print(" C   "); canvas.print(lastRH, 0); canvas.print(" %RH"); }
+  else { canvas.print(lastT, 1); canvas.print(" C  "); canvas.print(lastRH, 0); canvas.print("%"); }
+  // clock on the right: local time from the DS3231 (UTC in the chip, TZ applied here)
+  String clk = rtcOk ? localClock() : "--:--:--";
+  canvas.setTextColor(ntp == NTP_DONE ? 0x07E0 : th->title, th->header);
+  canvas.setCursor(320 - 6 - clk.length() * 12, STATUS_Y); canvas.print(clk);
 }
 
 void drawLog() {
@@ -279,6 +298,17 @@ void setup() {
   shtOk = sht4.begin(&Wire);
   if (shtOk) { sht4.setPrecision(SHT4X_HIGH_PRECISION); sht4.setHeater(SHT4X_NO_HEATER); }
   logLine(shtOk ? "SHT41 found at 0x44" : "SHT41 NOT found: check SDA->8, SCL->9, VCC->3V3", shtOk ? K_OK : K_BAD);
+  setenv("TZ", TZ_STRING, 1); tzset();
+  rtcOk = rtc.begin(&Wire);
+  if (!rtcOk) logLine("DS3231 NOT found at 0x68", K_BAD);
+  else if (rtc.lostPower()) logLine("DS3231 found, but it lost power: time is NOT valid until NTP sets it", K_WARN);
+  else logLine("DS3231: " + localClock(true), K_OK);
+#if HAVE_WIFI
+  WiFi.mode(WIFI_STA); WiFi.begin(WIFI_SSID, WIFI_PASS); ntp = NTP_WAIT_WIFI;
+  logLine("WiFi: connecting to " WIFI_SSID " for NTP...", K_DIM);
+#else
+  logLine("No secrets.h: WiFi/NTP off. Key 'n' needs it.", K_DIM);
+#endif
   enterMode(TOUCH);
 }
 
@@ -288,6 +318,7 @@ void handleKey(char c) {
   else if (c == 'b' || c == 'B') enterMode(BLINK);
   else if (c == 's' || c == 'S') enterMode(SEQUENCE);
   else if (c == 'c' || c == 'C') clearLog();
+  else if (c == 'n' || c == 'N') startNtp();
 }
 
 void checkSerial() {
@@ -392,6 +423,47 @@ void loopSequence() {
   if (idx == 0) logLine("--- cycle done ---", K_DIM);
 }
 
+// ---------------------------------------------------------------- clock
+String localClock(bool withDate) {
+  time_t t = rtc.now().unixtime();          // RTC holds UTC
+  struct tm lt; localtime_r(&t, &lt);
+  char b[32];
+  strftime(b, sizeof b, withDate ? "%Y-%m-%d %H:%M:%S" : "%H:%M:%S", &lt);
+  return String(b);
+}
+
+void startNtp() {
+#if HAVE_WIFI
+  if (WiFi.status() != WL_CONNECTED) { logLine("WiFi not connected yet", K_WARN); ntp = NTP_WAIT_WIFI; return; }
+  configTime(0, 0, "pool.ntp.org", "time.google.com");   // UTC from NTP
+  ntp = NTP_WAIT_TIME;
+  logLine("NTP: requesting time...", K_DIM);
+#else
+  logLine("No secrets.h: can't sync", K_WARN);
+#endif
+}
+
+// Non-blocking: wait for WiFi, then for NTP, then write the time into the DS3231.
+void loopNtp() {
+#if HAVE_WIFI
+  static unsigned long t = 0;
+  if (ntp == NTP_OFF || ntp == NTP_DONE || millis() - t < 500) return;
+  t = millis();
+  if (ntp == NTP_WAIT_WIFI) {
+    if (WiFi.status() != WL_CONNECTED) return;
+    logLine("WiFi: connected, " + WiFi.localIP().toString() + " RSSI " + WiFi.RSSI() + " dBm", K_OK);
+    startNtp();
+  } else if (ntp == NTP_WAIT_TIME) {
+    time_t now = time(nullptr);
+    if (now < 1700000000) return;             // still 1970: no NTP answer yet
+    if (rtcOk) rtc.adjust(DateTime((uint32_t)now));
+    ntp = NTP_DONE;
+    logLine("RTC set from NTP: " + localClock(true), K_OK);
+    render();
+  }
+#endif
+}
+
 // List every I2C device that answers. 0x44 = SHT41, 0x68 = DS3231, 0x57 = its EEPROM.
 void i2cScan() {
   String found = "I2C scan:";
@@ -404,6 +476,13 @@ void i2cScan() {
 }
 
 // Read the SHT41 every 5 s; log it and refresh the status line.
+void loopClock() {
+  static unsigned long t = 0;
+  if (!rtcOk || millis() - t < 1000) return;
+  t = millis();
+  drawStatus(); flush();
+}
+
 void loopClimate() {
   static unsigned long t = 0;
   if (!shtOk || millis() - t < 5000) return;
@@ -418,6 +497,8 @@ void loopClimate() {
 void loop() {
   updateBuzzer();
   loopClimate();
+  loopNtp();
+  loopClock();
   checkSerial();
   checkEncoder();
   checkButtons();
