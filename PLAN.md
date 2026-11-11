@@ -286,5 +286,7 @@ room/<name>/ac/state           (assumed state, retained)
   against a resistive load (bulb / dryer on low) still pending.
 - Open question: are all four minisplit circuits 220 V? `MAINS_VOLTAGE` is per sketch today;
   make it per channel if any is 110 V.
+- Bench rebuild planned on two breadboards (clamp front end alone on the 830, digital
+  modules on the 400): `docs/img/06-bench-layout.png`.
 - Next: calibration load, fill
   then clamps 2-4, then HA on the Pi.

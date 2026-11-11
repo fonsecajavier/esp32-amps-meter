@@ -94,6 +94,18 @@ HIGH one at a time, one second each, and the name is printed. The LED on a pin m
 *only* when its name is printed. If it also lights on the neighbour's turn, two pins are
 bridged by solder: look at the joints with a magnifier and wick off the bridge.
 
+## Bench layout: two breadboards
+
+With everything attached the single breadboard gets crowded. The tidy arrangement, with
+every pin number, is in `img/06-bench-layout.png`: the 830-point board carries only the
+clamp front end (bias divider + four jacks), the 400-point board carries the digital
+modules (SHT41, DS3231, SD reader, buzzer) with their VCC/GND on its own rails, the DevKit
+sits loose between them as the hub (pins up, so all leads are female-to-male jumpers), and
+the TFT module hangs on its own leads. One 3V3/GND pair per board from the DevKit; only
+signal wires cross.
+
+![Bench layout](img/06-bench-layout.png)
+
 ## TFT module wiring (optional)
 
 The sketch mirrors the serial log on the 2" ST7789 module and uses its encoder and KEY0.
