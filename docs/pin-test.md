@@ -146,6 +146,23 @@ the DS3231; key `n` forces a resync. The clock shows on the right of the TFT sta
 green once synced this session. Time zone is `TZ_STRING` at the top of the sketch
 (Colombia, UTC-5). Fit a CR2032 so the time survives power cuts.
 
+MicroSD reader (3.3 V, 6-pin mini module, own SPI bus; verified 2026-11-11 with a 32 GB
+SDHC card formatted FAT32):
+
+| Reader pin | Goes to |
+|---|---|
+| VCC | 3V3 (no regulator or level shifter on this module: 3.3 V only) |
+| GND | GND |
+| CS | GPIO47 |
+| SCK / CLK | GPIO39 |
+| MOSI / DI | GPIO40 |
+| MISO / DO | GPIO42 |
+
+At boot (and on key `d`) the sketch mounts the card, prints its type and size, appends one
+timestamped line to `/pin_test.txt` and reads the file back. "mount failed" means wiring
+(DI/DO swapped is the usual one), a card over 32 GB formatted exFAT, or a card not pushed
+fully in. Separate bus from the TFT so card writes never stall the display.
+
 Passive buzzer module MH-FMD (kit, blue board, "low-level trigger"):
 
 | Module pin | Goes to |
@@ -180,7 +197,7 @@ out of the test list while the module is attached.
 | GPIO19, GPIO20 | Native USB D−/D+. That's the serial console you're reading. |
 | GPIO35, 36, 37 | Wired to the 8 MB OPI PSRAM on the N16R8. Driving them or shorting them crashes the board. Never connect anything here. |
 | TX/RX (GPIO43/44) | UART0 to the CH343 chip: the log's second output. |
-| GPIO8-18, 21, 41 | Used by the SHT41 (I2C), the TFT module and the buzzer (see above). Remove the module and put them back in `TEST_PINS[]` to test them. |
+| GPIO8-18, 21, 39, 40, 41, 42, 47 | Used by the I2C bus, the TFT module, the buzzer and the SD reader (see above). Remove the module and put them back in `TEST_PINS[]` to test them. |
 | 3V3, 5V, RST | Power and reset, not GPIO. Don't probe 3V3 or 5V with the LED probe: nothing dangerous happens (the resistor limits current) but it tells you nothing. |
 
 Don't press reset while the probe is on GPIO0, 45 or 46: those pins are read at boot to
