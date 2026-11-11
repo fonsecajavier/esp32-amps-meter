@@ -18,7 +18,10 @@ static const int NUM_CHANNELS = sizeof(CLAMP_PINS) / sizeof(CLAMP_PINS[0]);
 #define MAINS_VOLTAGE        220.0f    // for apparent power (VA). Set 120 if your circuits are 120 V.
 #define MAINS_HZ             60
 #define SAMPLE_CYCLES        20        // how many mains cycles to integrate per reading (20 = 333 ms at 60 Hz)
-#define NOISE_FLOOR_AMPS     0.08f     // readings below this are reported as 0 (ADC noise with no load)
+#define AVG_WINDOWS          3         // windows averaged (as mean square) per reading: 3 x 333 ms = 1 s
+#define NOISE_RMS_AMPS       0.16f     // no-load reading on the breadboard (0.11-0.21 A seen). Subtracted in
+                                       // quadrature: real = sqrt(measured^2 - noise^2). Re-measure on the perfboard.
+#define NOISE_FLOOR_AMPS     0.08f     // after subtraction, anything below this is reported as 0
 #define PUBLISH_EVERY_MS     5000
 #define MQTT_CLIENT_ID       "ac-monitor"
 #define TOPIC_PREFIX         "energy"
@@ -29,8 +32,9 @@ PubSubClient mqtt(wifiClient);
 unsigned long lastPublish = 0;
 
 // ---------- sampling ----------
-// Reads one channel for SAMPLE_CYCLES mains cycles, removes the DC bias, returns RMS amps.
-float readRmsAmps(int pin) {
+// One window: samples SAMPLE_CYCLES mains cycles, removes the DC bias, returns the mean square
+// of the AC part in V^2 (so several windows can be averaged before the square root).
+double readMeanSquare(int pin) {
   const unsigned long windowUs = (1000000UL / MAINS_HZ) * SAMPLE_CYCLES;
   const int maxSamples = 8000;
   static uint16_t buf[maxSamples];
@@ -40,7 +44,7 @@ float readRmsAmps(int pin) {
   while ((micros() - t0) < windowUs && n < maxSamples) {
     buf[n++] = (uint16_t)analogReadMilliVolts(pin);  // calibrated mV, ~0..3100
   }
-  if (n < 10) return 0.0f;
+  if (n < 10) return 0.0;
 
   // DC offset (the 1.65 V mid-rail) is the mean of the window.
   double sum = 0;
@@ -52,8 +56,17 @@ float readRmsAmps(int pin) {
     double v = buf[i] - offset;
     sq += v * v;
   }
-  float vrms = (float)sqrt(sq / n) / 1000.0f;       // volts RMS at the pin
+  return (sq / n) / 1e6;                            // V^2 (buffer is in mV)
+}
+
+// RMS amps over AVG_WINDOWS windows, with the no-load noise removed in quadrature.
+float readRmsAmps(int pin) {
+  double ms = 0;
+  for (int w = 0; w < AVG_WINDOWS; w++) ms += readMeanSquare(pin);
+  float vrms = (float)sqrt(ms / AVG_WINDOWS);
   float amps = vrms * CLAMP_AMPS_PER_VOLT;
+  float noise = NOISE_RMS_AMPS;
+  amps = amps > noise ? sqrtf(amps * amps - noise * noise) : 0.0f;
   if (amps < NOISE_FLOOR_AMPS) amps = 0.0f;
   return amps;
 }
