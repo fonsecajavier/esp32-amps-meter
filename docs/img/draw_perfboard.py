@@ -18,6 +18,7 @@ def rect(x, y, w, h, fill, stroke="#333", sw=1.2, rx=0, dash=None, op=1):
     add(f'<rect x="{x}" y="{y}" width="{w}" height="{h}" rx="{rx}" fill="{fill}" stroke="{stroke}" stroke-width="{sw}" opacity="{op}"{d}/>')
 def line(x1, y1, x2, y2, stroke, sw=3, op=0.8):
     add(f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{stroke}" stroke-width="{sw}" opacity="{op}" stroke-linecap="round"/>')
+V5 = "#c2185b"   # 5 V: dark pink, distinct from the red 3V3
 RED, BLK, YEL, GRN, BLU, ORG, PUR, WHT, GRY, CYN, PNK = "#e53935", "#222", "#e0b000", "#2e9e4f", "#1e88e5", "#fb8c00", "#8e44ad", "#8a9aa8", "#777", "#00acc1", "#d81b60"
 
 # board + holes
@@ -67,15 +68,15 @@ text(X(28), Y(10) + 2, "→ DevKit USB port: 5 V + data", 9, "start", "normal", 
 text(X(28), Y(11) + 2, "(flash + console through the lid)", 9, "start", "normal", "#1f2a44")
 
 # ---------------------------------------------------------------- buses (wire on the underside)
-line(X(2), Y(15), X(33), Y(15), RED, 4); text(X(33) + 10, Y(15) + 4, "3V3 bus", 10, "start", "bold", RED)
+line(X(2), Y(15), X(33), Y(15), RED, 4); text(X(33) + 10, Y(15) + 4, "3V3 bus (red)", 10, "start", "bold", RED)
 line(X(2), Y(16), X(33), Y(16), BLK, 4); text(X(33) + 10, Y(16) + 4, "GND bus", 10, "start", "bold", BLK)
 line(X(4), Y(15), X(4), Y(3), RED, 3); line(X(25), Y(16), X(25), Y(3), BLK, 3)   # from DevKit 3V3 / GND pins
 
 # ---------------------------------------------------------------- 5 V in + reserved hold-up
 terminal(2, 27, 2, ["5V", "GND"], "J_PWR (optional)")
-line(X(2), Y(27), X(2), Y(14), RED, 3); line(X(3), Y(27), X(3), Y(16), BLK, 3)
-line(X(2), Y(14), X(24), Y(14), RED, 3); line(X(24), Y(14), X(24), Y(3), RED, 3)   # 5 V to the DevKit 5V pin
-text(X(6), Y(14) - 6, "5 V bus: DevKit 5V pin (col 24) ↔ J_PWR; feeds the WS2812 later", 9, "start", "normal", RED)
+line(X(2), Y(27), X(2), Y(14), V5, 3); line(X(3), Y(27), X(3), Y(16), BLK, 3)
+line(X(2), Y(14), X(24), Y(14), V5, 3); line(X(24), Y(14), X(24), Y(3), V5, 3)   # 5 V to the DevKit 5V pin
+text(X(6), Y(14) - 6, "5 V bus (pink): DevKit 5V pin (col 24) ↔ J_PWR; feeds the WS2812 later", 9, "start", "normal", V5)
 rect(X(4) - P / 2, Y(20) - P / 2, 6 * P, 4 * P, "none", "#b26a00", 1.2, 4, dash="5,4")
 text(X(4), Y(21) + 2, "reserved (later):", 9, "start", "bold", "#b26a00")
 text(X(4), Y(22) + 2, "D1 Schottky, C 10 000 µF,", 9, "start", "normal", "#b26a00")
