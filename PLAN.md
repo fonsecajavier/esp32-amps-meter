@@ -120,7 +120,8 @@ Perfboard placement proposal: `docs/img/07-perfboard.png` (7 x 9 cm: DevKit sock
 the hold-up parts (not used: the USB-C pigtail plugs straight into the DevKit's USB port,
 carrying power, uploads and the serial console through the panel), clamp front end with four tip/sleeve terminals to the panel jacks, and female
 headers for the SHT41, DS3231, SD reader, buzzer and the TFT ribbon; the modules
-themselves sit on standoffs in the box).
+themselves sit on standoffs in the box). Underside wiring, hole to hole, with a mirrored
+drawing: `docs/perfboard-wiring.md`.
 
 Inside (see `docs/img/04-mounting-options.png`): snap-in adhesive standoffs (3 mm pin, on
 order) hold the perfboard and the buzzer module to the box bottom; the TFT module hangs from
