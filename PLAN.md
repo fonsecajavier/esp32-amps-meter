@@ -116,8 +116,9 @@ Everything that crosses the wall of the box, so no cable glands are needed:
 | TFT + encoder + KEY0 | Estardyn module on the inside of the clear lid, screen facing out (`docs/img/05-lid-and-box.png`) | ~7 mm hole for the encoder shaft; 4x 3 mm (or 2.5 mm) holes at the module corners; optional pen hole over KEY0 | Nylon screw standoffs from the kit (flat-head screw outside, standoff inside), length = encoder body height (measure; the kit's 5-15 mm sizes plus a washer let you match it) so the shaft passes through the lid and its nut holds the module. Nylon rather than snap-in here: a thin hex column and a small screw head are far less visible through the clear lid than 10 mm tape squares. No display cutout. WS2812B status LEDs also show through the lid. |
 
 Perfboard placement proposal: `docs/img/07-perfboard.png` (7 x 9 cm: DevKit socket on two
-1x22 female headers, 3V3/GND buses, 5 V in terminal with room reserved for the hold-up
-parts, clamp front end with four tip/sleeve terminals to the panel jacks, and female
+1x22 female headers, 3V3/GND buses, an optional 5 V in terminal with room reserved for
+the hold-up parts (not used: the USB-C pigtail plugs straight into the DevKit's USB port,
+carrying power, uploads and the serial console through the panel), clamp front end with four tip/sleeve terminals to the panel jacks, and female
 headers for the SHT41, DS3231, SD reader, buzzer and the TFT ribbon; the modules
 themselves sit on standoffs in the box).
 
@@ -254,6 +255,8 @@ room/<name>/ac/state           (assumed state, retained)
    appends, rotation).
 2. **Four clamps, enclosure, mounted at the panel.** Panel jacks and USB-C panel mount per the Enclosure section.
 3. **Display node UI.** TFT, encoder, buzzer, SHT41, LVGL views, history pulled from HA.
+   Add OTA updates over WiFi (ArduinoOTA, password) so the box never needs opening for
+   firmware; the panel USB-C stays as the fallback.
 4. **First C3 room node.** SHT41 publishing, IR receiver to capture remotes.
 5. **IR + presence + automations.** Add IR transmitter and LD2410C, write HA
    automations, verify commands via clamp current. Clone for the other 3 rooms.
