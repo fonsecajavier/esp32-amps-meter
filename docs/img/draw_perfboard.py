@@ -59,6 +59,12 @@ text(X(13), Y(8) + 4, "antenna end hangs over the board edge on the left; USB po
 header(4, 3, 22, TOP, "J_DK top: 1x22 female header", "#222")
 header(4, 12, 22, BOT, "J_DK bottom: 1x22 female header", "#222")
 text(X(1), Y(3) + 4, "ant.", 9, "middle", "bold", "#1f2a44"); text(X(27), Y(3) + 4, "USB", 9, "middle", "bold", "#1f2a44")
+# the USB-C pigtail from the panel plugs straight into the DevKit's USB port: power + data
+rect(X(27) - 6, Y(6) - 8, 14, 22, "#333", "#000", 1, 3)
+line(X(27) + 8, Y(7), X(33), Y(7), "#222", 6, 1); add(f'<circle cx="{X(33)}" cy="{Y(7)}" r="5" fill="#222"/>')
+text(X(28), Y(9) + 2, "USB-C pigtail from the panel", 9, "start", "bold", "#1f2a44")
+text(X(28), Y(10) + 2, "→ DevKit USB port: 5 V + data", 9, "start", "normal", "#1f2a44")
+text(X(28), Y(11) + 2, "(flash + console through the lid)", 9, "start", "normal", "#1f2a44")
 
 # ---------------------------------------------------------------- buses (wire on the underside)
 line(X(2), Y(15), X(33), Y(15), RED, 4); text(X(33) + 10, Y(15) + 4, "3V3 bus", 10, "start", "bold", RED)
@@ -102,6 +108,8 @@ nx = C0 + COLS * P + 40
 notes = [("Perfboard proposal (7 x 9 cm)", 15, "bold"),
          ("", 6, ""),
          ("What's on it", 12, "bold"),
+         ("• Nothing for USB: the panel pigtail plugs into the DevKit's", 11, ""),
+         ("  own USB port (power, uploads, serial). No traces needed.", 11, ""),
          ("• Socket for the DevKit: two 1x22 female headers.", 11, ""),
          ("  Needs a pins-DOWN DevKit (second board or rework).", 11, ""),
          ("• 3V3 and GND buses: two wires on the underside.", 11, ""),
