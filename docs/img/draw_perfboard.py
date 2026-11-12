@@ -66,10 +66,10 @@ line(X(2), Y(16), X(33), Y(16), BLK, 4); text(X(33) + 10, Y(16) + 4, "GND bus", 
 line(X(4), Y(15), X(4), Y(3), RED, 3); line(X(25), Y(16), X(25), Y(3), BLK, 3)   # from DevKit 3V3 / GND pins
 
 # ---------------------------------------------------------------- 5 V in + reserved hold-up
-terminal(2, 27, 2, ["5V", "GND"], "J_PWR 5 V in")
+terminal(2, 27, 2, ["5V", "GND"], "J_PWR (optional)")
 line(X(2), Y(27), X(2), Y(14), RED, 3); line(X(3), Y(27), X(3), Y(16), BLK, 3)
 line(X(2), Y(14), X(24), Y(14), RED, 3); line(X(24), Y(14), X(24), Y(3), RED, 3)   # 5 V to the DevKit 5V pin
-text(X(6), Y(14) - 6, "5 V in → DevKit 5V pin (col 24)", 9, "start", "normal", RED)
+text(X(6), Y(14) - 6, "5 V bus: DevKit 5V pin (col 24) ↔ J_PWR; feeds the WS2812 later", 9, "start", "normal", RED)
 rect(X(4) - P / 2, Y(20) - P / 2, 6 * P, 4 * P, "none", "#b26a00", 1.2, 4, dash="5,4")
 text(X(4), Y(21) + 2, "reserved (later):", 9, "start", "bold", "#b26a00")
 text(X(4), Y(22) + 2, "D1 Schottky, C 10 000 µF,", 9, "start", "normal", "#b26a00")
@@ -105,7 +105,10 @@ notes = [("Perfboard proposal (7 x 9 cm)", 15, "bold"),
          ("• Socket for the DevKit: two 1x22 female headers.", 11, ""),
          ("  Needs a pins-DOWN DevKit (second board or rework).", 11, ""),
          ("• 3V3 and GND buses: two wires on the underside.", 11, ""),
-         ("• 5 V in terminal → DevKit 5V pin; hold-up parts later.", 11, ""),
+         ("• 5 V bus on row 14. Normally the USB-C pigtail plugs into", 11, ""),
+         ("  the DevKit and its 5V pin OUTPUTS 5 V onto the bus (for the", 11, ""),
+         ("  WS2812 later); J_PWR stays empty. Only if the hold-up parts", 11, ""),
+         ("  are built does power enter at J_PWR and feed the 5V pin.", 11, ""),
          ("• Clamp front end: R1, R2, C1, mid-rail, 4 tip/sleeve", 11, ""),
          ("  terminals wired to the panel jacks.", 11, ""),
          ("• Female headers for every off-board module: SHT41,", 11, ""),
@@ -116,7 +119,7 @@ notes = [("Perfboard proposal (7 x 9 cm)", 15, "bold"),
          ("J_SD: CS 47, SCK 39, MOSI 40, MISO 42.   J_BUZ: I/O → 41.", 11, ""),
          ("J_TFT: SCL 12, SDA 11, CS 10, DC 15, RES 16, BLK 17,", 11, ""),
          ("  TRA 13, TRB 14, PSH 18, K0 21.", 11, ""),
-         ("J_PWR: from the USB-C panel pigtail (or a cut cable).", 11, ""),
+         ("J_PWR: only with the hold-up circuit (bare 5 V wires in).", 11, ""),
          ("", 6, ""),
          ("What's NOT on it", 12, "bold"),
          ("• The modules themselves: they sit on snap-in standoffs", 11, ""),
