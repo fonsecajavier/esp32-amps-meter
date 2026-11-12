@@ -115,6 +115,12 @@ Everything that crosses the wall of the box, so no cable glands are needed:
 | SHT41 | Breakout outside the box on a 10-20 cm four-wire lead (3V3, GND, SDA, SCL) | 4 mm hole with a grommet | A sealed box runs several °C above the room from the ESP32 + backlight (~1 W), which also reads RH low (~3-4 % per °C). Mount under or on the shaded side of the box, away from the dryer exhaust and sunlight. Fallback: inside at the bottom with vent holes, far from the DevKit/TFT. Bench check: compare readings open vs. one hour in the closed box. |
 | TFT + encoder + KEY0 | Estardyn module on the inside of the clear lid, screen facing out (`docs/img/05-lid-and-box.png`) | ~7 mm hole for the encoder shaft; 4x 3 mm (or 2.5 mm) holes at the module corners; optional pen hole over KEY0 | Nylon screw standoffs from the kit (flat-head screw outside, standoff inside), length = encoder body height (measure; the kit's 5-15 mm sizes plus a washer let you match it) so the shaft passes through the lid and its nut holds the module. Nylon rather than snap-in here: a thin hex column and a small screw head are far less visible through the clear lid than 10 mm tape squares. No display cutout. WS2812B status LEDs also show through the lid. |
 
+Perfboard placement proposal: `docs/img/07-perfboard.png` (7 x 9 cm: DevKit socket on two
+1x22 female headers, 3V3/GND buses, 5 V in terminal with room reserved for the hold-up
+parts, clamp front end with four tip/sleeve terminals to the panel jacks, and female
+headers for the SHT41, DS3231, SD reader, buzzer and the TFT ribbon; the modules
+themselves sit on standoffs in the box).
+
 Inside (see `docs/img/04-mounting-options.png`): snap-in adhesive standoffs (3 mm pin, on
 order) hold the perfboard and the buzzer module to the box bottom; the TFT module hangs from
 the lid on nylon screw standoffs; the perfboard carries the
