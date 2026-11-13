@@ -80,7 +80,7 @@ The underside drawing `img/08-perfboard-underside.png` is mirrored: column 1 is 
 ## How to work through it
 
 1. Solder the two DevKit headers first, mated to the DevKit so they line up, then every
-   female header (J1-J4 are 1x2 headers for the jack leads), then R1, R2, C1. Components on the TOP, legs through, solder
+   female header and the J1-J4 screw terminals (KF128, 2.54 mm pitch), then R1, R2, C1. Components on the TOP, legs through, solder
    underneath.
 2. Lay the bare bus wires along rows 15, 16 and 21 on the underside and solder them at
    each hole listed. Tinned copper wire from the kit, or a straightened resistor leg

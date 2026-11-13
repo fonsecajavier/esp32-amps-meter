@@ -91,10 +91,10 @@ text(X(16) + 12, Y(19) + 4, "100 µF, + to mid-rail, − to GND", 8, "start")
 line(X(12), Y(21), X(21), Y(21), YEL, 4); text(X(16), Y(21) - 6, "1.65 V mid-rail", 9, "middle", "bold", "#b26a00")
 line(X(16), Y(19), X(16), Y(21), YEL, 2); line(X(17), Y(19), X(17), Y(16), BLK, 2)
 for k, (c, col, gp) in enumerate([(14, GRN, "4"), (16, BLU, "5"), (18, ORG, "6"), (20, PUR, "7")]):
-    header(c, 27, 2, ["tip", "slv"], "", "#2e7d32")
+    terminal(c, 27, 2, ["tip", "slv"], "")
     line(X(c + 1), Y(27), X(c + 1), Y(21), YEL, 2)                 # sleeve to mid-rail
     line(X(c), Y(27), X(c), Y(24), col, 2); text(X(c), Y(24) - 4, "→" + gp, 9, "middle", "bold", col)
-text(X(14) - P / 2, Y(28) + 10, "J1..J4: 1x2 female headers; twisted-pair Dupont leads from the panel jacks plug in", 10, "start", "bold", "#333")
+text(X(14) - P / 2, Y(28) + 10, "J1..J4: 2-pin screw terminals (KF128, 2.54 mm); twisted-pair leads from the panel jacks", 10, "start", "bold", "#333")
 text(X(18), Y(17) + 4, "clamp front end", 10, "start", "bold", "#333")
 
 # ---------------------------------------------------------------- connectors for the off-board modules
@@ -118,9 +118,9 @@ notes = [("Perfboard proposal (7 x 9 cm)", 15, "bold"),
          ("  the DevKit and its 5V pin OUTPUTS 5 V onto the bus (for the", 11, ""),
          ("  WS2812 later); J_PWR stays empty. Only if the hold-up parts", 11, ""),
          ("  are built does power enter at J_PWR and feed the 5V pin.", 11, ""),
-         ("• Clamp front end: R1, R2, C1, mid-rail, 4 tip/sleeve 1x2", 11, ""),
-         ("  female headers; jack leads (Dupont, one end soldered", 11, ""),
-         ("  to the lugs, twisted pair) plug in.", 11, ""),
+         ("• Clamp front end: R1, R2, C1, mid-rail, 4 tip/sleeve", 11, ""),
+         ("  KF128 2.54 mm screw terminals; jack leads (one end", 11, ""),
+         ("  soldered to the lugs, twisted pair) screw in.", 11, ""),
          ("• Female headers for every off-board module: SHT41,", 11, ""),
          ("  DS3231, SD reader, buzzer, TFT ribbon.", 11, ""),
          ("", 6, ""),
@@ -146,7 +146,7 @@ notes = [("Perfboard proposal (7 x 9 cm)", 15, "bold"),
          ("the signals, bare 22 AWG for the buses, M-F ribbons", 11, ""),
          ("(20 cm) for every module. Hot-glue plugs once verified.", 11, ""),
          ("", 6, ""),
-         ("Build order: headers first (mated to the", 11, ""),
+         ("Build order: headers and terminals first (mated to the", 11, ""),
          ("DevKit while soldering the socket), buses, clamp parts,", 11, ""),
          ("then one connector at a time, testing with pin_test.", 11, "")]
 yy = R0 - P
