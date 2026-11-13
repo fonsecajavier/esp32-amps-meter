@@ -204,6 +204,9 @@ breadboard power supply module, jumper wires.
 
 - USB-C panel-mount extension cable (ordered, see Enclosure). Cable glands are no longer needed.
 - Needle file set for the USB-C slot.
+- Wire stripper with graded holes covering 24-30 AWG (`docs/img/09-wire-strippers.png`), for
+  the perfboard wiring. Wire itself: 24 AWG solid, 6-colour kit, or harvested from a solid
+  Cat5e/Cat6 cable (8 colours, bare copper). Bare 22 AWG for the buses.
 - Snap-in adhesive PCB standoffs, 3 mm pin (board-to-wall mounting).
 - Female pin headers 2.54 mm, 1x40, ~10 strips (DevKit sockets on the perfboard, breakouts). A couple of male 1x40 strips as spares.
 - Second ESP32-S3-DevKitC-1 N16R8 for the enclosure (headers pins-down), unless the first one is reworked.
