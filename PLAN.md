@@ -206,9 +206,11 @@ breadboard power supply module, jumper wires.
 - Needle file set for the USB-C slot.
 - 4x KF128 2.54 mm 2-pin screw terminals (J1-J4), plus one spare for J_PWR.
 - Wire stripper with graded holes covering 24-30 AWG (`docs/img/09-wire-strippers.png`).
-- Wire plan (decided 2026-11-13): pre-cut U-jumper kit (840 pcs, 22 AWG solid) for the
-  breadboards; sacrificed Dupont M-M ribbon (28 AWG stranded, tinned ends) for the
-  perfboard signals; bare 22 AWG for the buses; Dupont M-F ribbons 20 cm for every
+- Wire plan (decided 2026-11-13): breadboards stay on Dupont M-M (a pre-cut U-jumper kit,
+  840 pcs 22 AWG solid, is the optional tidy-up); sacrificed Dupont M-M ribbon (28 AWG
+  stranded, tinned ends) for the perfboard signals; bare ~22 AWG for the buses (resistor
+  leg for the mid-rail; a solid strand from Ethernet or mains cable, or a short length of
+  bare 22 AWG to order, for the two power buses); Dupont M-F ribbons 20 cm for every
   module lead; jack leads = 24 AWG silicone stranded (10-colour kit), tip/sleeve twisted pair, one end
   soldered to the lugs with heat-shrink, tinned end into the J1-J4 screw terminals (KF128
   2.54 mm, 2-pin, side entry). Hot-glue the plugs once verified (dryer vibration).
