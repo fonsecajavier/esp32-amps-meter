@@ -18,8 +18,8 @@ wires = [{"n": i, "net": net, "a": a, "ha": list(ha), "b": b, "hb": list(hb), "c
 buses = [{"name": n, "a": list(a), "b": list(b), "c": c, "g": "3V3" if "3V3" in n else "GND" if "GND" in n else "midrail" if "mid" in n else "5V"} for n, a, b, c in ns["BUSES"]]
 dk = {k: list(v) for k, v in ns["DK"].items() if ":" in k}
 parts = {  # top-side parts for the top view: label, holes
-  "headers": [["J_DK top", 4, 3, 22], ["J_DK bottom", 4, 12, 22], ["J_SHT41", 23, 18, 4], ["J_RTC", 28, 18, 4], ["J_SD", 23, 22, 6], ["J_BUZ", 30, 22, 3], ["J_TFT", 22, 27, 12]],
-  "terminals": [["J_PWR", 2, 27, 2], ["J1", 14, 27, 2], ["J2", 16, 27, 2], ["J3", 18, 27, 2], ["J4", 20, 27, 2]],
+  "headers": [["J_DK top", 4, 3, 22], ["J_DK bottom", 4, 12, 22], ["J_SHT41", 23, 18, 4], ["J_RTC", 28, 18, 4], ["J_SD", 23, 22, 6], ["J_BUZ", 30, 22, 3], ["J_TFT", 22, 27, 12], ["J1", 14, 27, 2], ["J2", 16, 27, 2], ["J3", 18, 27, 2], ["J4", 20, 27, 2]],
+  "terminals": [["J_PWR", 2, 27, 2]],
   "parts": [["R1 10k", 12, 15, 12, 20], ["R2 10k", 12, 22, 12, 26], ["C1 100µF", 16, 20, 17, 20]],
 }
 data = json.dumps({"wires": wires, "buses": buses, "dk": dk, "parts": parts, "cols": 34, "rows": 28})

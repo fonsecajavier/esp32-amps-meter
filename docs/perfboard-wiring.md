@@ -80,15 +80,16 @@ The underside drawing `img/08-perfboard-underside.png` is mirrored: column 1 is 
 ## How to work through it
 
 1. Solder the two DevKit headers first, mated to the DevKit so they line up, then every
-   connector and terminal, then R1, R2, C1. Components on the TOP, legs through, solder
+   female header (J1-J4 are 1x2 headers for the jack leads), then R1, R2, C1. Components on the TOP, legs through, solder
    underneath.
 2. Lay the bare bus wires along rows 15, 16 and 21 on the underside and solder them at
    each hole listed. Tinned copper wire from the kit, or a straightened resistor leg
    for the short mid-rail run.
-3. Go down the table one wire at a time: cut, strip 2 mm at each end, solder end A, solder
-   end B, tick the row. Thin insulated wire (24-30 AWG, e.g. wire-wrap wire) keeps it
-   tidy. Colour per net as in the drawing if you have the colours; it doesn't matter
-   electrically.
+3. Go down the table one wire at a time: cut, strip 2 mm at each end, tin the strands,
+   solder end A, solder end B, tick the row. Wire: sacrificed Dupont male-male leads
+   (28 AWG stranded; do the bend test on one strand first to rule out copper-clad
+   aluminium). Colour per net as in the drawing if you have the colours; it doesn't
+   matter electrically.
 4. After every 5 wires, continuity-check them with the multimeter from the top side
    (header pin to DevKit socket pin). Catch mistakes early.
 5. Before plugging the DevKit in: check 3V3 bus to GND bus reads open circuit (no short),

@@ -118,7 +118,7 @@ Everything that crosses the wall of the box, so no cable glands are needed:
 Perfboard placement proposal: `docs/img/07-perfboard.png` (7 x 9 cm: DevKit socket on two
 1x22 female headers, 3V3/GND buses, an optional 5 V in terminal with room reserved for
 the hold-up parts (not used: the USB-C pigtail plugs straight into the DevKit's USB port,
-carrying power, uploads and the serial console through the panel), clamp front end with four tip/sleeve terminals to the panel jacks, and female
+carrying power, uploads and the serial console through the panel), clamp front end with four 1x2 female headers for the jack leads (Dupont, one end soldered to the lugs, twisted pair), and female
 headers for the SHT41, DS3231, SD reader, buzzer and the TFT ribbon; the modules
 themselves sit on standoffs in the box). Underside wiring, hole to hole, with a mirrored
 drawing: `docs/perfboard-wiring.md`.
@@ -204,9 +204,12 @@ breadboard power supply module, jumper wires.
 
 - USB-C panel-mount extension cable (ordered, see Enclosure). Cable glands are no longer needed.
 - Needle file set for the USB-C slot.
-- Wire stripper with graded holes covering 24-30 AWG (`docs/img/09-wire-strippers.png`), for
-  the perfboard wiring. Wire itself: 24 AWG solid, 6-colour kit, or harvested from a solid
-  Cat5e/Cat6 cable (8 colours, bare copper). Bare 22 AWG for the buses.
+- Wire stripper with graded holes covering 24-30 AWG (`docs/img/09-wire-strippers.png`).
+- Wire plan (decided 2026-11-13): pre-cut U-jumper kit (840 pcs, 22 AWG solid) for the
+  breadboards; sacrificed Dupont M-M ribbon (28 AWG stranded, tinned ends) for the
+  perfboard signals; bare 22 AWG for the buses; Dupont M-F ribbons 20 cm for every
+  module lead; jack leads = Dupont M-M with one end cut and soldered to the lugs, twisted
+  pair, male end into J1-J4. Hot-glue the plugs once verified (dryer vibration).
 - Snap-in adhesive PCB standoffs, 3 mm pin (board-to-wall mounting).
 - Female pin headers 2.54 mm, 1x40, ~10 strips (DevKit sockets on the perfboard, breakouts). A couple of male 1x40 strips as spares.
 - Second ESP32-S3-DevKitC-1 N16R8 for the enclosure (headers pins-down), unless the first one is reworked.
