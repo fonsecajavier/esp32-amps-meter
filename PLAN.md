@@ -209,8 +209,9 @@ breadboard power supply module, jumper wires.
 - Wire plan (decided 2026-11-13): pre-cut U-jumper kit (840 pcs, 22 AWG solid) for the
   breadboards; sacrificed Dupont M-M ribbon (28 AWG stranded, tinned ends) for the
   perfboard signals; bare 22 AWG for the buses; Dupont M-F ribbons 20 cm for every
-  module lead; jack leads = stranded twisted pair, one end soldered to the lugs, tinned end into the
-  J1-J4 screw terminals (KF128 2.54 mm, 2-pin, side entry). Hot-glue the plugs once verified (dryer vibration).
+  module lead; jack leads = 24 AWG silicone stranded (10-colour kit), tip/sleeve twisted pair, one end
+  soldered to the lugs with heat-shrink, tinned end into the J1-J4 screw terminals (KF128
+  2.54 mm, 2-pin, side entry). Hot-glue the plugs once verified (dryer vibration).
 - Snap-in adhesive PCB standoffs, 3 mm pin (board-to-wall mounting).
 - Female pin headers 2.54 mm, 1x40, ~10 strips (DevKit sockets on the perfboard, breakouts). A couple of male 1x40 strips as spares.
 - Second ESP32-S3-DevKitC-1 N16R8 for the enclosure (headers pins-down), unless the first one is reworked.
