@@ -291,6 +291,12 @@ room/<name>/ac/state           (assumed state, retained)
   (female Dupont wires onto the pins). Options for the box: a second DevKitC-1 N16R8
   soldered pins-down (preferred), flip this one upside down into the headers, or cut the
   plastic strip and desolder pin by pin. Decide before the perfboard.
+- OTA (2026-12-15): `ac_panel` starts ArduinoOTA (hostname `ac-panel`, password `OTA_PASS`
+  in `secrets.h`) once WiFi is up; serial shows `OTA ready ... slot app0|app1`. Verified:
+  a WiFi upload flipped the slot app0 -> app1 and the board rebooted into it. Upload with
+  `tools/flash.sh ac_panel <board ip>`; from the Claude shell macOS blocks LAN sockets, so
+  it goes through the Pi: `OTA_VIA=fonsecajavier@192.168.5.112 tools/flash.sh ac_panel <ip>`.
+  Not reliable yet: 2 of 4 uploads died mid-way (`Broken pipe`); the old firmware stays.
 - All parts for phases 1-5 are on hand; USB-C panel-mount extension and needle files on order.
 - `pin_test` done: every header pin verified, TFT + encoder + KEY0 + MH-FMD buzzer, SHT41,
   DS3231 (NTP-synced over WiFi) and the SD reader (32 GB FAT32, append + read back) wired

@@ -26,6 +26,7 @@
 // defines OTA_PASS, so the board never accepts uploads without a password.
 #ifdef OTA_PASS
   #include <ArduinoOTA.h>
+  #include <esp_ota_ops.h>      // esp_ota_get_running_partition(): which app slot is running
   #define HAVE_OTA 1
 #else
   #define HAVE_OTA 0
@@ -129,10 +130,14 @@ void updateStatus() {
   if (status.wifi && !otaStarted) {
     ArduinoOTA.setHostname(OTA_HOSTNAME);
     ArduinoOTA.setPassword(OTA_PASS);
+    // Say on serial why an upload died (1 = begin, 2 = connect, 3 = receive, 4 = end; 0 = auth).
+    ArduinoOTA.onError([](ota_error_t e) { Serial.printf("OTA error %u, rssi %d dBm\n", e, WiFi.RSSI()); });
     ArduinoOTA.begin();
     otaStarted = true;
-    Serial.printf("wifi up, ip %s, OTA ready as %s (build %s %s)\n",
-                  WiFi.localIP().toString().c_str(), OTA_HOSTNAME, __DATE__, __TIME__);
+    // "slot" is the flash partition this firmware runs from: it flips app0 <-> app1 on every OTA upload.
+    Serial.printf("wifi up, ip %s, OTA ready as %s (build %s %s, slot %s)\n",
+                  WiFi.localIP().toString().c_str(), OTA_HOSTNAME, __DATE__, __TIME__,
+                  esp_ota_get_running_partition()->label);
   }
 #endif
 }
