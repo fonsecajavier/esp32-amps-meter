@@ -1,5 +1,5 @@
-// ac_panel: live consumption panel for the four ACs. Step 1: data model + simulator,
-// verified over serial. The TFT views come next.
+// ac_panel: live consumption panel for the four ACs.
+// Step 1: data model + simulator (verified over serial). Step 2: 2x2 live grid on the TFT.
 //
 // Serial commands (115200, type a line and send):
 //   <1-4|all> <watts|off|sb> [r [seconds]]   set an AC (simulator). r = ramp, default 20 s
@@ -13,6 +13,7 @@
 #include "PowerSource.h"
 #include "SimSource.h"
 #include "History.h"
+#include "Ui.h"
 
 #define I2C_SDA 8
 #define I2C_SCL 9
@@ -20,6 +21,7 @@
 SimSource sim;
 PowerSource* source = &sim;     // swap for the real clamp reader later
 History history;
+Ui ui;
 RTC_DS3231 rtc;
 bool printLive = false;
 
@@ -30,6 +32,7 @@ void setup() {
   uint32_t start = 0;
   if (rtc.begin(&Wire) && !rtc.lostPower()) start = rtc.now().unixtime();
   sim.begin(start);
+  ui.begin();
   Serial.println();
   Serial.printf("=== ac_panel step 1: simulator + history ===\nclock start %lu (%s)\n",
                 (unsigned long)start, start ? "from DS3231" : "no RTC, epoch 0");
@@ -71,11 +74,15 @@ void loop() {
     else if (buf.length() < 80) buf += c;
   }
   Sample s;
+  bool fresh = false;
   while (source->read(s)) {
-    history.add(s);
+    history.add(s); fresh = true;
     if (printLive && sim.getSpeed() == 1)
       Serial.printf("%lu  %s %s  %s %s  %s %s  %s %s\n", (unsigned long)s.t,
                     AC_NAMES[0], fmtW(s.w[0]).c_str(), AC_NAMES[1], fmtW(s.w[1]).c_str(),
                     AC_NAMES[2], fmtW(s.w[2]).c_str(), AC_NAMES[3], fmtW(s.w[3]).c_str());
   }
+  // Redraw at most ~4 times a second (each push is ~30 ms), only when something changed.
+  static unsigned long lastDraw = 0;
+  if (fresh && millis() - lastDraw >= 250) { lastDraw = millis(); ui.drawGrid(history, 0); }
 }
