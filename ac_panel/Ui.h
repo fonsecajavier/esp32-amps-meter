@@ -70,23 +70,23 @@ public:
     bool off = last && last->avg() <= OFF_WATTS;
     // Proportional fonts: the cursor is the text BASELINE, and they draw with no background.
     // name, 18 pt bold, top left
-    canvas.setFont(&FreeSansBold18pt7b); canvas.setTextSize(1);
+    canvas.setFont(&FreeSansBold24pt7b); canvas.setTextSize(1);
     canvas.setTextColor(off ? C_DIM : AC_COLOR[ac]);
-    canvas.setCursor(10, BAR_H + 42); canvas.print(ac + 1); canvas.print(' '); canvas.print(AC_NAMES[ac]);
+    canvas.setCursor(10, BAR_H + 48); canvas.print(ac + 1); canvas.print(' '); canvas.print(AC_NAMES[ac]);
     if (off) {   // OFF badge, top right
-      canvas.setFont(&FreeSans12pt7b);
+      canvas.setFont(&FreeSansBold18pt7b);
       int16_t bx, by; uint16_t bw, bh; canvas.getTextBounds("OFF", 0, 0, &bx, &by, &bw, &bh);
-      canvas.fillRoundRect(320 - 10 - bw - 16, BAR_H + 14, bw + 16, bh + 12, 6, C_FRAME);
-      canvas.setTextColor(C_TEXT); canvas.setCursor(320 - 10 - bw - 8, BAR_H + 14 + bh + 5); canvas.print("OFF");
+      canvas.fillRoundRect(320 - 10 - bw - 16, BAR_H + 12, bw + 16, bh + 14, 6, C_FRAME);
+      canvas.setTextColor(C_TEXT); canvas.setCursor(320 - 10 - bw - 8, BAR_H + 12 + bh + 6); canvas.print("OFF");
     }
-    // wattage: 24 pt bold at double size (~68 px tall), centred with the unit after it
+    // wattage: 18 pt bold at triple size (~78 px tall), centred with the unit after it
     String val = last ? fmtW(last->avg()) : String("--");
-    canvas.setFont(&FreeSansBold24pt7b); canvas.setTextSize(2);
+    canvas.setFont(&FreeSansBold18pt7b); canvas.setTextSize(3);
     int16_t x1, y1; uint16_t wv, hv; canvas.getTextBounds(val, 0, 0, &x1, &y1, &wv, &hv);
     canvas.setFont(&FreeSans12pt7b); canvas.setTextSize(1);
     int16_t x2, y2; uint16_t wu, hu; canvas.getTextBounds(" W", 0, 0, &x2, &y2, &wu, &hu);
-    int x0 = (320 - (int)wv - (int)wu) / 2, base = BAR_H + 60 + (240 - BAR_H - 60) / 2 + hv / 2;
-    canvas.setFont(&FreeSansBold24pt7b); canvas.setTextSize(2); canvas.setTextColor(off ? C_DIM : C_TEXT);
+    int x0 = (320 - (int)wv - (int)wu) / 2, base = BAR_H + 66 + (240 - BAR_H - 66) / 2 + hv / 2;
+    canvas.setFont(&FreeSansBold18pt7b); canvas.setTextSize(3); canvas.setTextColor(off ? C_DIM : C_TEXT);
     canvas.setCursor(x0 - x1, base); canvas.print(val);
     canvas.setFont(&FreeSans12pt7b); canvas.setTextSize(1); canvas.setTextColor(C_DIM);
     canvas.setCursor(x0 + wv + 4, base); canvas.print(" W");
