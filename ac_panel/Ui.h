@@ -59,6 +59,30 @@ public:
     flush();
   }
 
+  // One AC, numbers only: name, OFF label and the live wattage as big as the screen allows.
+  void drawBig(const History& h, int ac, const Status& st) {
+    canvas.fillScreen(C_BG);
+    drawBar(st);
+    const Bucket* last = h.latest(ac, 0);
+    bool off = last && last->avg() <= OFF_WATTS;
+    // name: size 3 (18x24 px per char), top left
+    canvas.setTextSize(3); canvas.setTextColor(off ? C_DIM : AC_COLOR[ac], C_BG);
+    canvas.setCursor(10, BAR_H + 14); canvas.print(ac + 1); canvas.print(' '); canvas.print(AC_NAMES[ac]);
+    if (off) {   // OFF badge, size 2, top right
+      canvas.fillRoundRect(320 - 10 - 52, BAR_H + 12, 52, 26, 5, C_FRAME);
+      canvas.setTextSize(2); canvas.setTextColor(C_TEXT, C_FRAME); canvas.setCursor(320 - 10 - 52 + 8, BAR_H + 18); canvas.print("OFF");
+    }
+    // wattage: size 7 (42x56 px per char), centred; unit at size 3 after it
+    String val = last ? fmtW(last->avg()) : String("--");
+    int wv = val.length() * 42, wu = 2 * 18 + 6;
+    int x0 = (320 - wv - wu) / 2, y0 = BAR_H + 90;
+    canvas.setTextSize(7); canvas.setTextColor(off ? C_DIM : C_TEXT, C_BG);
+    canvas.setCursor(x0, y0); canvas.print(val);
+    canvas.setTextSize(3); canvas.setTextColor(C_DIM, C_BG);
+    canvas.setCursor(x0 + wv + 6, y0 + 56 - 24); canvas.print(" W");
+    flush();
+  }
+
   // One AC on the whole screen (below the bar), with the level name and a time axis.
   void drawSingle(const History& h, int ac, int level, const Status& st) {
     canvas.fillScreen(C_BG);

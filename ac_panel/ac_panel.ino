@@ -2,6 +2,7 @@
 // Step 1: data model + simulator (verified over serial). Step 2: 2x2 live grid on the TFT.
 // Step 3: encoder: turn = move the highlight, push = expand that AC / back to the grid.
 // Step 4: in the expanded view, turn = zoom level (1m 1h 4h 12h 24h 30d 360d).
+// A further push shows the numbers-only view (name, OFF, big wattage); one more = grid.
 //
 // Serial commands (115200, type a line and send):
 //   <1-4|all> <watts|off|sb> [r [seconds]]   set an AC (simulator). r = ramp, default 20 s
@@ -44,7 +45,7 @@ Input input;
 bool printLive = false;
 
 // UI state: grid with a highlighted frame, or one AC expanded.
-enum View { GRID, SINGLE };
+enum View { GRID, SINGLE, BIG };   // push cycles GRID -> SINGLE -> BIG -> GRID
 View view = GRID;
 int selected = 0;      // highlighted / expanded AC
 int level = 0;         // zoom level in SINGLE (0 = live 1 minute)
@@ -123,12 +124,13 @@ void handleInput() {
   if (d) {
     input.tick();
     if (view == GRID) selected = (selected + d + AC_COUNT) % AC_COUNT;
-    else level = constrain(level - d, 0, LEVEL_COUNT - 1);   // clockwise = zoom in (shorter window)
+    else if (view == SINGLE) level = constrain(level - d, 0, LEVEL_COUNT - 1);   // clockwise = zoom in (shorter window)
     needDraw = true;
   }
   if (input.pushed()) {
     input.blip();
     if (view == GRID) { view = SINGLE; level = 0; }
+    else if (view == SINGLE) view = BIG;
     else view = GRID;
     needDraw = true;
   }
@@ -158,6 +160,7 @@ void loop() {
   if (needDraw || (fresh && millis() - lastDraw >= 250)) {
     lastDraw = millis(); needDraw = false;
     if (view == GRID) ui.drawGrid(history, 0, status, selected);
-    else ui.drawSingle(history, selected, level, status);
+    else if (view == SINGLE) ui.drawSingle(history, selected, level, status);
+    else ui.drawBig(history, selected, status);
   }
 }
