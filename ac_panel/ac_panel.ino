@@ -1,5 +1,6 @@
 // ac_panel: live consumption panel for the four ACs.
 // Step 1: data model + simulator (verified over serial). Step 2: 2x2 live grid on the TFT.
+// Step 3: encoder: turn = move the highlight, push = expand that AC / back to the grid.
 //
 // Serial commands (115200, type a line and send):
 //   <1-4|all> <watts|off|sb> [r [seconds]]   set an AC (simulator). r = ramp, default 20 s
@@ -24,6 +25,7 @@
 #include "SimSource.h"
 #include "History.h"
 #include "Ui.h"
+#include "Input.h"
 
 #define I2C_SDA 8
 #define I2C_SCL 9
@@ -37,7 +39,15 @@ bool rtcOk = false;
 Adafruit_SHT4x sht4;
 bool shtOk = false;
 Status status;
+Input input;
 bool printLive = false;
+
+// UI state: grid with a highlighted frame, or one AC expanded.
+enum View { GRID, SINGLE };
+View view = GRID;
+int selected = 0;      // highlighted / expanded AC
+int level = 0;         // zoom level in SINGLE (0 = live 1 minute)
+bool needDraw = true;
 
 void setup() {
   Serial.begin(115200);
@@ -53,6 +63,7 @@ void setup() {
   WiFi.mode(WIFI_STA); WiFi.begin(WIFI_SSID, WIFI_PASS);   // non-blocking; the bar shows when it lands
 #endif
   ui.begin();
+  input.begin();
   Serial.println();
   Serial.printf("=== ac_panel step 1: simulator + history ===\nclock start %lu (%s)\n",
                 (unsigned long)start, start ? "from DS3231" : "no RTC, epoch 0");
@@ -104,8 +115,28 @@ void updateStatus() {
   status.rssi = status.wifi ? WiFi.RSSI() : 0;
 }
 
+// Encoder and buttons.
+void handleInput() {
+  input.update();
+  int d = input.turn();
+  if (d) {
+    input.tick();
+    if (view == GRID) selected = (selected + d + AC_COUNT) % AC_COUNT;
+    // SINGLE: turning changes the zoom level (step 4)
+    needDraw = true;
+  }
+  if (input.pushed()) {
+    input.blip();
+    if (view == GRID) { view = SINGLE; level = 0; }
+    else view = GRID;
+    needDraw = true;
+  }
+  if (input.key0()) { input.blip(); view = GRID; needDraw = true; }   // KEY0 = always back to the grid
+}
+
 void loop() {
   updateStatus();
+  handleInput();
   static String buf;
   while (Serial.available()) {
     char c = Serial.read();
@@ -121,7 +152,11 @@ void loop() {
                     AC_NAMES[0], fmtW(s.w[0]).c_str(), AC_NAMES[1], fmtW(s.w[1]).c_str(),
                     AC_NAMES[2], fmtW(s.w[2]).c_str(), AC_NAMES[3], fmtW(s.w[3]).c_str());
   }
-  // Redraw at most ~4 times a second (each push is ~30 ms), only when something changed.
+  // Redraw on input right away, otherwise at most ~4 times a second on new data.
   static unsigned long lastDraw = 0;
-  if (fresh && millis() - lastDraw >= 250) { lastDraw = millis(); ui.drawGrid(history, 0, status); }
+  if (needDraw || (fresh && millis() - lastDraw >= 250)) {
+    lastDraw = millis(); needDraw = false;
+    if (view == GRID) ui.drawGrid(history, 0, status, selected);
+    else ui.drawSingle(history, selected, level, status);
+  }
 }

@@ -1,6 +1,7 @@
 // TFT views, drawn into a frame buffer and pushed in one SPI burst (see pin_test).
-// Step 2: the 2x2 live grid. One frame per AC: border, "n Name" + live value, a chart of
-// the 1-minute level with a min/max band and the average line, and max/avg/min on the Y axis.
+// Grid view: one frame per AC with border, "n Name" + live value, a chart with a min/max band
+// and the average line, and max/avg/min on the Y axis. The selected frame has a thick
+// coloured border. Single view: one AC full screen, with a time axis.
 #pragma once
 #include <Adafruit_GFX.h>
 #include <Adafruit_ST7789.h>
@@ -45,14 +46,23 @@ public:
   }
 
   // Redraw everything from the history. Call at most a few times per second.
-  void drawGrid(const History& h, int level, const Status& st) {
+  void drawGrid(const History& h, int level, const Status& st, int selected) {
     canvas.fillScreen(C_BG);
     drawBar(st);
     int fh = (240 - BAR_H) / 2;
     for (int ac = 0; ac < AC_COUNT; ac++) {
       int x = (ac % 2) * 160, y = BAR_H + (ac / 2) * fh;
-      drawFrame(h, ac, level, x, y, 160, fh);
+      drawFrame(h, ac, level, x, y, 160, fh, false);
+      if (ac == selected) { canvas.drawRect(x, y, 160, fh, AC_COLOR[ac]); canvas.drawRect(x + 1, y + 1, 158, fh - 2, AC_COLOR[ac]); }
     }
+    flush();
+  }
+
+  // One AC on the whole screen (below the bar), with the level name and a time axis.
+  void drawSingle(const History& h, int ac, int level, const Status& st) {
+    canvas.fillScreen(C_BG);
+    drawBar(st);
+    drawFrame(h, ac, level, 0, BAR_H, 320, 240 - BAR_H, true);
     flush();
   }
 
@@ -78,7 +88,7 @@ private:
     canvas.setTextColor(C_TEXT, 0x1082); canvas.setCursor(bx + 18, 4); canvas.print(dbm);
   }
 
-  void drawFrame(const History& h, int ac, int level, int x, int y, int w, int hgt) {
+  void drawFrame(const History& h, int ac, int level, int x, int y, int w, int hgt, bool big) {
     canvas.drawRect(x, y, w, hgt, C_FRAME);
     // title row: "1 Princ" left, live value right
     canvas.setTextSize(2);
@@ -87,10 +97,33 @@ private:
     const Bucket* last = h.latest(ac, level);
     String val = last ? fmtW(last->avg()) : String("--");
     canvas.setTextColor(C_TEXT, C_BG);
-    canvas.setCursor(x + w - 4 - val.length() * 12, y + 4); canvas.print(val);
+    canvas.setCursor(x + w - 4 - val.length() * 12 - (big ? 24 : 0), y + 4); canvas.print(val);
+    if (big) { canvas.setTextColor(C_DIM, C_BG); canvas.setCursor(x + w - 4 - 12, y + 4); canvas.print('W'); }
+    if (big) {   // level name under the title, left; the chart gets an X axis strip
+      canvas.setTextSize(1); canvas.setTextColor(C_DIM, C_BG);
+      canvas.setCursor(x + 4 + (String(ac + 1) + " " + AC_NAMES[ac]).length() * 12 + 8, y + 8); canvas.print(LEVELS[level].name);
+    }
     // chart area: Y labels on the left (4 chars at size 1 = 24 px), plot to the right
-    int lx = x + 3, px = x + 30, py = y + 24, pw = w - 34, ph = hgt - 30;
+    int lx = x + 3, px = x + 30, py = y + 24, pw = w - 34, ph = hgt - 30 - (big ? 10 : 0);
     drawChart(h, ac, level, lx, px, py, pw, ph);
+    if (big) drawXAxis(h, level, px, py + ph, pw);
+  }
+
+  // X axis: at the 1-minute level, seconds ago; at the others, clock times (step 4).
+  void drawXAxis(const History& h, int level, int px, int yAxis, int pw) {
+    const Level& lv = LEVELS[level];
+    canvas.setTextSize(1); canvas.setTextColor(C_DIM, C_BG);
+    int ticks = 4;
+    for (int k = 0; k <= ticks; k++) {
+      int i = (lv.count - 1) * k / ticks;                       // bucket index at this tick
+      int cx = px + (int)((long)i * (pw - 1) / (lv.count - 1));
+      canvas.drawFastVLine(cx, yAxis - 3, 3, C_DIM);
+      String lab;
+      if (level == 0) { int ago = (lv.count - 1 - i) * lv.bucketSec; lab = ago ? "-" + String(ago) + "s" : "now"; }
+      else lab = "";                                              // clock labels come with the zoom levels
+      int tx = cx - lab.length() * 3; tx = max(px, min(tx, px + pw - (int)lab.length() * 6));
+      canvas.setCursor(tx, yAxis + 2); canvas.print(lab);
+    }
   }
 
   void drawChart(const History& h, int ac, int level, int lx, int px, int py, int pw, int ph) {
