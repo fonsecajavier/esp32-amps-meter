@@ -4,6 +4,7 @@
 #include <Arduino.h>
 
 const int AC_COUNT = 4;
+const float OFF_WATTS = 10;   // at or below this an AC counts as off (standby is 5 W)
 // Short names, always visible in the frames. Index 0 = AC1.
 static const char* const AC_NAMES[AC_COUNT] = { "Princ", "Gio", "Ofic", "Sala" };
 

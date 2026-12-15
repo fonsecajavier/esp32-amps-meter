@@ -91,14 +91,20 @@ private:
   void drawFrame(const History& h, int ac, int level, int x, int y, int w, int hgt, bool big) {
     canvas.drawRect(x, y, w, hgt, C_FRAME);
     // title row: "1 Princ" left, live value right
-    canvas.setTextSize(2);
-    canvas.setTextColor(AC_COLOR[ac], C_BG);
-    canvas.setCursor(x + 4, y + 4); canvas.print(ac + 1); canvas.print(' '); canvas.print(AC_NAMES[ac]);
     const Bucket* last = h.latest(ac, level);
+    bool off = last && last->avg() <= OFF_WATTS;
+    canvas.setTextSize(2);
+    canvas.setTextColor(off ? C_DIM : AC_COLOR[ac], C_BG);
+    canvas.setCursor(x + 4, y + 4); canvas.print(ac + 1); canvas.print(' '); canvas.print(AC_NAMES[ac]);
     String val = last ? fmtW(last->avg()) : String("--");
-    canvas.setTextColor(C_TEXT, C_BG);
+    canvas.setTextColor(off ? C_DIM : C_TEXT, C_BG);
     canvas.setCursor(x + w - 4 - val.length() * 12 - (big ? 24 : 0), y + 4); canvas.print(val);
     if (big) { canvas.setTextColor(C_DIM, C_BG); canvas.setCursor(x + w - 4 - 12, y + 4); canvas.print('W'); }
+    if (off) {   // OFF badge left of the value
+      int bx = x + w - 4 - val.length() * 12 - (big ? 24 : 0) - 30;
+      canvas.fillRoundRect(bx, y + 5, 24, 12, 3, C_FRAME);
+      canvas.setTextSize(1); canvas.setTextColor(C_TEXT, C_FRAME); canvas.setCursor(bx + 4, y + 7); canvas.print("OFF");
+    }
     if (big) {   // level name under the title, left; the chart gets an X axis strip
       canvas.setTextSize(1); canvas.setTextColor(C_DIM, C_BG);
       canvas.setCursor(x + 4 + (String(ac + 1) + " " + AC_NAMES[ac]).length() * 12 + 8, y + 8); canvas.print(LEVELS[level].name);
@@ -148,10 +154,12 @@ private:
       int cx = px + (int)((long)i * (pw - 1) / (lv.count - 1));
       if (!b) { prevY = -1; continue; }
       int y1 = Y(b->maxW), y2 = Y(b->minW);
-      canvas.drawFastVLine(cx, y1, max(1, y2 - y1 + 1), AC_BAND[ac]);
+      bool offHere = b->avg() <= OFF_WATTS;        // off periods draw in grey
+      canvas.drawFastVLine(cx, y1, max(1, y2 - y1 + 1), offHere ? C_GRID : AC_BAND[ac]);
       int ya = Y(b->avg());
-      if (prevY >= 0) canvas.drawLine(prevX, prevY, cx, ya, AC_COLOR[ac]);
-      else canvas.drawPixel(cx, ya, AC_COLOR[ac]);
+      uint16_t lc = offHere ? C_DIM : AC_COLOR[ac];
+      if (prevY >= 0) canvas.drawLine(prevX, prevY, cx, ya, lc);
+      else canvas.drawPixel(cx, ya, lc);
       prevY = ya; prevX = cx;
     }
     // average guide line and the three Y labels
