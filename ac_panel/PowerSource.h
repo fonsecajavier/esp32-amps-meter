@@ -1,0 +1,27 @@
+// The one interface the UI and the history depend on. The real clamp reader and the
+// simulator both implement it: once per second, a timestamp and four watt values.
+#pragma once
+#include <Arduino.h>
+
+const int AC_COUNT = 4;
+// Short names, always visible in the frames. Index 0 = AC1.
+static const char* const AC_NAMES[AC_COUNT] = { "Princ", "Gio", "Ofic", "Sala" };
+
+struct Sample {
+  uint32_t t;            // unix seconds (real clock, or the simulator's clock)
+  float w[AC_COUNT];     // watts per AC
+};
+
+class PowerSource {
+public:
+  virtual ~PowerSource() {}
+  // Returns true when a new one-second sample is ready and fills it in.
+  virtual bool read(Sample& out) = 0;
+};
+
+// Number rule for the display: <10 → 2 decimals, <100 → 1 decimal, otherwise none.
+inline String fmtW(float w) {
+  if (w < 10)  return String(w, 2);
+  if (w < 100) return String(w, 1);
+  return String((long)(w + 0.5f));
+}

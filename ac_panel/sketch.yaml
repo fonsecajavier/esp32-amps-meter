@@ -1,0 +1,4 @@
+default_fqbn: esp32:esp32:esp32s3:CDCOnBoot=cdc,FlashSize=16M,PSRAM=opi,PartitionScheme=app3M_fat9M_16MB
+# The USB port name depends on which socket/hub it is in (usbmodem1201, usbmodem1301, ...).
+# tools/flash.sh auto-detects it; this default is only a fallback.
+default_port: /dev/cu.usbmodem1301

@@ -2,3 +2,4 @@ ac_monitor/secrets.h
 hello_battery/secrets.h
 .DS_Store
 pin_test/secrets.h
+ac_panel/secrets.h
