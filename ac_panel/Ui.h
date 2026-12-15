@@ -5,6 +5,9 @@
 #pragma once
 #include <Adafruit_GFX.h>
 #include <Adafruit_ST7789.h>
+#include <Fonts/FreeSansBold24pt7b.h>
+#include <Fonts/FreeSansBold18pt7b.h>
+#include <Fonts/FreeSans12pt7b.h>
 #include <SPI.h>
 #include "History.h"
 #include <time.h>
@@ -65,21 +68,29 @@ public:
     drawBar(st);
     const Bucket* last = h.latest(ac, 0);
     bool off = last && last->avg() <= OFF_WATTS;
-    // name: size 3 (18x24 px per char), top left
-    canvas.setTextSize(3); canvas.setTextColor(off ? C_DIM : AC_COLOR[ac], C_BG);
-    canvas.setCursor(10, BAR_H + 14); canvas.print(ac + 1); canvas.print(' '); canvas.print(AC_NAMES[ac]);
-    if (off) {   // OFF badge, size 2, top right
-      canvas.fillRoundRect(320 - 10 - 52, BAR_H + 12, 52, 26, 5, C_FRAME);
-      canvas.setTextSize(2); canvas.setTextColor(C_TEXT, C_FRAME); canvas.setCursor(320 - 10 - 52 + 8, BAR_H + 18); canvas.print("OFF");
+    // Proportional fonts: the cursor is the text BASELINE, and they draw with no background.
+    // name, 18 pt bold, top left
+    canvas.setFont(&FreeSansBold18pt7b); canvas.setTextSize(1);
+    canvas.setTextColor(off ? C_DIM : AC_COLOR[ac]);
+    canvas.setCursor(10, BAR_H + 42); canvas.print(ac + 1); canvas.print(' '); canvas.print(AC_NAMES[ac]);
+    if (off) {   // OFF badge, top right
+      canvas.setFont(&FreeSans12pt7b);
+      int16_t bx, by; uint16_t bw, bh; canvas.getTextBounds("OFF", 0, 0, &bx, &by, &bw, &bh);
+      canvas.fillRoundRect(320 - 10 - bw - 16, BAR_H + 14, bw + 16, bh + 12, 6, C_FRAME);
+      canvas.setTextColor(C_TEXT); canvas.setCursor(320 - 10 - bw - 8, BAR_H + 14 + bh + 5); canvas.print("OFF");
     }
-    // wattage: size 7 (42x56 px per char), centred; unit at size 3 after it
+    // wattage: 24 pt bold at double size (~68 px tall), centred with the unit after it
     String val = last ? fmtW(last->avg()) : String("--");
-    int wv = val.length() * 42, wu = 2 * 18 + 6;
-    int x0 = (320 - wv - wu) / 2, y0 = BAR_H + 90;
-    canvas.setTextSize(7); canvas.setTextColor(off ? C_DIM : C_TEXT, C_BG);
-    canvas.setCursor(x0, y0); canvas.print(val);
-    canvas.setTextSize(3); canvas.setTextColor(C_DIM, C_BG);
-    canvas.setCursor(x0 + wv + 6, y0 + 56 - 24); canvas.print(" W");
+    canvas.setFont(&FreeSansBold24pt7b); canvas.setTextSize(2);
+    int16_t x1, y1; uint16_t wv, hv; canvas.getTextBounds(val, 0, 0, &x1, &y1, &wv, &hv);
+    canvas.setFont(&FreeSans12pt7b); canvas.setTextSize(1);
+    int16_t x2, y2; uint16_t wu, hu; canvas.getTextBounds(" W", 0, 0, &x2, &y2, &wu, &hu);
+    int x0 = (320 - (int)wv - (int)wu) / 2, base = BAR_H + 60 + (240 - BAR_H - 60) / 2 + hv / 2;
+    canvas.setFont(&FreeSansBold24pt7b); canvas.setTextSize(2); canvas.setTextColor(off ? C_DIM : C_TEXT);
+    canvas.setCursor(x0 - x1, base); canvas.print(val);
+    canvas.setFont(&FreeSans12pt7b); canvas.setTextSize(1); canvas.setTextColor(C_DIM);
+    canvas.setCursor(x0 + wv + 4, base); canvas.print(" W");
+    canvas.setFont(nullptr); canvas.setTextSize(1);     // back to the default font for the other views
     flush();
   }
 
@@ -134,9 +145,10 @@ private:
       canvas.setTextSize(1); canvas.setTextColor(C_DIM, C_BG);
       canvas.setCursor(x + 4 + (String(ac + 1) + " " + AC_NAMES[ac]).length() * 12 + 8, y + 8); canvas.print(LEVELS[level].name);
     }
-    // chart area: Y labels on the left (4 chars at size 1 = 24 px), plot to the right
-    int lx = x + 3, px = x + 30, py = y + 24, pw = w - 34, ph = hgt - 30 - (big ? 10 : 0);
-    drawChart(h, ac, level, lx, px, py, pw, ph);
+    // chart area: Y labels on the left (4-5 chars; size 1 = 6 px/char, size 2 = 12), plot to the right
+    int ts = big ? 2 : 1;
+    int lx = x + 3, px = x + 6 + 5 * 6 * ts, py = y + 24, pw = w - 10 - 5 * 6 * ts, ph = hgt - 30 - (big ? 10 : 0);
+    drawChart(h, ac, level, lx, px, py, pw, ph, ts);
     if (big) drawXAxis(h, level, px, py + ph, pw);
   }
 
@@ -164,7 +176,7 @@ private:
     }
   }
 
-  void drawChart(const History& h, int ac, int level, int lx, int px, int py, int pw, int ph) {
+  void drawChart(const History& h, int ac, int level, int lx, int px, int py, int pw, int ph, int ts) {
     const Level& lv = LEVELS[level];
     // Y range over the visible buckets
     float lo = 1e9, hi = -1e9; double sum = 0; long n = 0;
@@ -197,9 +209,10 @@ private:
     // average guide line and the three Y labels
     int yAvg = Y(avg);
     for (int gx = px; gx < px + pw; gx += 4) canvas.drawPixel(gx, yAvg, C_DIM);
-    canvas.setTextSize(1);
-    canvas.setTextColor(C_TEXT, C_BG); canvas.setCursor(lx, py);                    canvas.print(fmtW(hi - pad));
-    canvas.setTextColor(C_DIM, C_BG);  canvas.setCursor(lx, constrain(yAvg - 4, py + 9, py + ph - 18)); canvas.print(fmtW(avg));
-    canvas.setTextColor(C_TEXT, C_BG); canvas.setCursor(lx, py + ph - 8);           canvas.print(fmtW(lo + pad > 0 ? lo + pad : 0));
+    int th = 8 * ts;   // text height
+    canvas.setTextSize(ts);
+    canvas.setTextColor(C_TEXT, C_BG); canvas.setCursor(lx, py);                                  canvas.print(fmtW(hi - pad));
+    canvas.setTextColor(C_DIM, C_BG);  canvas.setCursor(lx, constrain(yAvg - th / 2, py + th + 1, py + ph - 2 * th - 1)); canvas.print(fmtW(avg));
+    canvas.setTextColor(C_TEXT, C_BG); canvas.setCursor(lx, py + ph - th);                        canvas.print(fmtW(lo + pad > 0 ? lo + pad : 0));
   }
 };
