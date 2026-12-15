@@ -22,6 +22,15 @@
 #else
   #define HAVE_WIFI 0
 #endif
+// OTA: firmware upload over WiFi (tools/flash.sh ac_panel ota). Only built when secrets.h
+// defines OTA_PASS, so the board never accepts uploads without a password.
+#ifdef OTA_PASS
+  #include <ArduinoOTA.h>
+  #define HAVE_OTA 1
+#else
+  #define HAVE_OTA 0
+#endif
+#define OTA_HOSTNAME "ac-panel"
 #define TZ_STRING "<-05>5"     // Colombia, UTC-5. The DS3231 holds UTC.
 #include "PowerSource.h"
 #include "SimSource.h"
@@ -50,6 +59,7 @@ View view = GRID;
 int selected = 0;      // highlighted / expanded AC
 int level = 0;         // zoom level in SINGLE (0 = live 1 minute)
 bool needDraw = true;
+bool otaStarted = false;   // ArduinoOTA.begin() needs WiFi up, so it is called on the first connect
 
 void setup() {
   Serial.begin(115200);
@@ -115,6 +125,16 @@ void updateStatus() {
   }
   status.wifi = WiFi.status() == WL_CONNECTED;
   status.rssi = status.wifi ? WiFi.RSSI() : 0;
+#if HAVE_OTA
+  if (status.wifi && !otaStarted) {
+    ArduinoOTA.setHostname(OTA_HOSTNAME);
+    ArduinoOTA.setPassword(OTA_PASS);
+    ArduinoOTA.begin();
+    otaStarted = true;
+    Serial.printf("wifi up, ip %s, OTA ready as %s (build %s %s)\n",
+                  WiFi.localIP().toString().c_str(), OTA_HOSTNAME, __DATE__, __TIME__);
+  }
+#endif
 }
 
 // Encoder and buttons.
@@ -138,6 +158,9 @@ void handleInput() {
 }
 
 void loop() {
+#if HAVE_OTA
+  if (otaStarted) ArduinoOTA.handle();   // must run often: this is what answers an upload
+#endif
   updateStatus();
   handleInput();
   static String buf;
