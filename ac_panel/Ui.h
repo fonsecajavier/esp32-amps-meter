@@ -7,6 +7,15 @@
 #include <SPI.h>
 #include "History.h"
 
+// What the top bar shows. Filled in by the sketch each second.
+struct Status {
+  String clock;          // "HH:MM:SS" or "" when no RTC
+  float tempC = NAN, rh = NAN;
+  bool wifi = false;     // connected?
+  int rssi = 0;          // dBm when connected
+};
+#define BAR_H 16
+
 #define TFT_SCK   12
 #define TFT_MOSI  11
 #define TFT_CS    10
@@ -36,11 +45,13 @@ public:
   }
 
   // Redraw everything from the history. Call at most a few times per second.
-  void drawGrid(const History& h, int level) {
+  void drawGrid(const History& h, int level, const Status& st) {
     canvas.fillScreen(C_BG);
+    drawBar(st);
+    int fh = (240 - BAR_H) / 2;
     for (int ac = 0; ac < AC_COUNT; ac++) {
-      int x = (ac % 2) * 160, y = (ac / 2) * 120;
-      drawFrame(h, ac, level, x, y, 160, 120);
+      int x = (ac % 2) * 160, y = BAR_H + (ac / 2) * fh;
+      drawFrame(h, ac, level, x, y, 160, fh);
     }
     flush();
   }
@@ -49,6 +60,23 @@ private:
   Adafruit_ST7789 tft{&SPI, TFT_CS, TFT_DC, TFT_RST};
   GFXcanvas16 canvas{320, 240};
   void flush() { tft.drawRGBBitmap(0, 0, canvas.getBuffer(), 320, 240); }
+
+  // Top bar: clock left, climate centre, WiFi right.
+  void drawBar(const Status& st) {
+    canvas.fillRect(0, 0, 320, BAR_H, 0x1082);
+    canvas.setTextSize(1);
+    canvas.setTextColor(C_TEXT, 0x1082);
+    canvas.setCursor(4, 4); canvas.print(st.clock.length() ? st.clock : "--:--:--");
+    String clim = isnan(st.tempC) ? "-- C  -- %" : String(st.tempC, 1) + " C  " + String((int)(st.rh + 0.5f)) + " %";
+    canvas.setCursor(160 - clim.length() * 3, 4); canvas.print(clim);
+    // WiFi: 4 signal bars by RSSI, then the dBm; grey "no wifi" when disconnected
+    if (!st.wifi) { canvas.setTextColor(C_DIM, 0x1082); canvas.setCursor(320 - 4 - 7 * 6, 4); canvas.print("no wifi"); return; }
+    int bars = st.rssi > -55 ? 4 : st.rssi > -65 ? 3 : st.rssi > -75 ? 2 : 1;
+    String dbm = String(st.rssi);
+    int bx = 320 - 4 - dbm.length() * 6 - 2 - 4 * 4;
+    for (int i = 0; i < 4; i++) canvas.fillRect(bx + i * 4, 12 - (i + 1) * 2, 3, (i + 1) * 2 + 1, i < bars ? 0x07E0 : C_GRID);
+    canvas.setTextColor(C_TEXT, 0x1082); canvas.setCursor(bx + 18, 4); canvas.print(dbm);
+  }
 
   void drawFrame(const History& h, int ac, int level, int x, int y, int w, int hgt) {
     canvas.drawRect(x, y, w, hgt, C_FRAME);

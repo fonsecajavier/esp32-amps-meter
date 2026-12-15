@@ -10,6 +10,16 @@
 //   p                toggle the once-per-second print of the live sample
 #include <Wire.h>
 #include <RTClib.h>
+#include <Adafruit_SHT4x.h>
+#include <WiFi.h>
+#include <time.h>
+#if __has_include("secrets.h")
+  #include "secrets.h"          // WIFI_SSID / WIFI_PASS for the status bar (and NTP later)
+  #define HAVE_WIFI 1
+#else
+  #define HAVE_WIFI 0
+#endif
+#define TZ_STRING "<-05>5"     // Colombia, UTC-5. The DS3231 holds UTC.
 #include "PowerSource.h"
 #include "SimSource.h"
 #include "History.h"
@@ -23,15 +33,25 @@ PowerSource* source = &sim;     // swap for the real clamp reader later
 History history;
 Ui ui;
 RTC_DS3231 rtc;
+bool rtcOk = false;
+Adafruit_SHT4x sht4;
+bool shtOk = false;
+Status status;
 bool printLive = false;
 
 void setup() {
   Serial.begin(115200);
   delay(1500);
   Wire.begin(I2C_SDA, I2C_SCL);
-  uint32_t start = 0;
-  if (rtc.begin(&Wire) && !rtc.lostPower()) start = rtc.now().unixtime();
+  setenv("TZ", TZ_STRING, 1); tzset();
+  rtcOk = rtc.begin(&Wire) && !rtc.lostPower();
+  uint32_t start = rtcOk ? rtc.now().unixtime() : 0;
   sim.begin(start);
+  shtOk = sht4.begin(&Wire);
+  if (shtOk) { sht4.setPrecision(SHT4X_HIGH_PRECISION); sht4.setHeater(SHT4X_NO_HEATER); }
+#if HAVE_WIFI
+  WiFi.mode(WIFI_STA); WiFi.begin(WIFI_SSID, WIFI_PASS);   // non-blocking; the bar shows when it lands
+#endif
   ui.begin();
   Serial.println();
   Serial.printf("=== ac_panel step 1: simulator + history ===\nclock start %lu (%s)\n",
@@ -66,7 +86,26 @@ void handleLine(String line) {
   Serial.println(sim.command(line));
 }
 
+// Refresh the top-bar status once a second (clock, climate every 5 s, WiFi).
+void updateStatus() {
+  static unsigned long t = 0, tClim = 0;
+  if (millis() - t < 1000) return;
+  t = millis();
+  if (rtcOk) {
+    time_t now = rtc.now().unixtime(); struct tm lt; localtime_r(&now, &lt);
+    char b[16]; strftime(b, sizeof b, "%H:%M:%S", &lt); status.clock = b;
+  }
+  if (shtOk && millis() - tClim >= 5000) {
+    tClim = millis();
+    sensors_event_t hum, temp;
+    if (sht4.getEvent(&hum, &temp)) { status.tempC = temp.temperature; status.rh = hum.relative_humidity; }
+  }
+  status.wifi = WiFi.status() == WL_CONNECTED;
+  status.rssi = status.wifi ? WiFi.RSSI() : 0;
+}
+
 void loop() {
+  updateStatus();
   static String buf;
   while (Serial.available()) {
     char c = Serial.read();
@@ -84,5 +123,5 @@ void loop() {
   }
   // Redraw at most ~4 times a second (each push is ~30 ms), only when something changed.
   static unsigned long lastDraw = 0;
-  if (fresh && millis() - lastDraw >= 250) { lastDraw = millis(); ui.drawGrid(history, 0); }
+  if (fresh && millis() - lastDraw >= 250) { lastDraw = millis(); ui.drawGrid(history, 0, status); }
 }
