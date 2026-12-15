@@ -308,5 +308,10 @@ room/<name>/ac/state           (assumed state, retained)
   make it per channel if any is 110 V.
 - Bench rebuild planned on two breadboards (clamp front end alone on the 830, digital
   modules on the 400): `docs/img/06-bench-layout.png`.
+- `ac_panel` (2026-12-15): live-consumption UI work started while the soldering station is on
+  order. Decision: history aggregation lives on the S3 in RAM (7 levels: 1m/1h/4h/12h/24h/
+  30d/360d, min/max/avg buckets, clock-aligned), not fetched from the Pi; SD persistence
+  later. A simulator implements the same `PowerSource` interface as the clamps, driven from
+  serial (`<ac|all> <W|off|sb> [r [s]]`, `speed n`). Step 1 verified on the board.
 - Next: calibration load, fill
   then clamps 2-4, then HA on the Pi.
