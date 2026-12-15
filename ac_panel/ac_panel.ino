@@ -1,6 +1,7 @@
 // ac_panel: live consumption panel for the four ACs.
 // Step 1: data model + simulator (verified over serial). Step 2: 2x2 live grid on the TFT.
 // Step 3: encoder: turn = move the highlight, push = expand that AC / back to the grid.
+// Step 4: in the expanded view, turn = zoom level (1m 1h 4h 12h 24h 30d 360d).
 //
 // Serial commands (115200, type a line and send):
 //   <1-4|all> <watts|off|sb> [r [seconds]]   set an AC (simulator). r = ramp, default 20 s
@@ -122,7 +123,7 @@ void handleInput() {
   if (d) {
     input.tick();
     if (view == GRID) selected = (selected + d + AC_COUNT) % AC_COUNT;
-    // SINGLE: turning changes the zoom level (step 4)
+    else level = constrain(level - d, 0, LEVEL_COUNT - 1);   // clockwise = zoom in (shorter window)
     needDraw = true;
   }
   if (input.pushed()) {

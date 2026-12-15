@@ -7,6 +7,7 @@
 #include <Adafruit_ST7789.h>
 #include <SPI.h>
 #include "History.h"
+#include <time.h>
 
 // What the top bar shows. Filled in by the sketch each second.
 struct Status {
@@ -91,7 +92,7 @@ private:
   void drawFrame(const History& h, int ac, int level, int x, int y, int w, int hgt, bool big) {
     canvas.drawRect(x, y, w, hgt, C_FRAME);
     // title row: "1 Princ" left, live value right
-    const Bucket* last = h.latest(ac, level);
+    const Bucket* last = h.latest(ac, 0);          // live value: the latest second, at any zoom
     bool off = last && last->avg() <= OFF_WATTS;
     canvas.setTextSize(2);
     canvas.setTextColor(off ? C_DIM : AC_COLOR[ac], C_BG);
@@ -126,7 +127,14 @@ private:
       canvas.drawFastVLine(cx, yAxis - 3, 3, C_DIM);
       String lab;
       if (level == 0) { int ago = (lv.count - 1 - i) * lv.bucketSec; lab = ago ? "-" + String(ago) + "s" : "now"; }
-      else lab = "";                                              // clock labels come with the zoom levels
+      else {
+        // clock time of this bucket's start: HH:MM up to 24 h, DD/MM for 30 d and 360 d
+        uint32_t newest = h.lastTime() / lv.bucketSec;
+        time_t t = (time_t)(newest - (lv.count - 1 - i)) * lv.bucketSec;
+        struct tm lt; localtime_r(&t, &lt);
+        char b[12]; strftime(b, sizeof b, lv.bucketSec >= 21600 ? "%d/%m" : "%H:%M", &lt);
+        lab = b;
+      }
       int tx = cx - lab.length() * 3; tx = max(px, min(tx, px + pw - (int)lab.length() * 6));
       canvas.setCursor(tx, yAxis + 2); canvas.print(lab);
     }
