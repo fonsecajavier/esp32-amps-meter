@@ -312,6 +312,8 @@ room/<name>/ac/state           (assumed state, retained)
   order. Decision: history aggregation lives on the S3 in RAM (7 levels: 1m/1h/4h/12h/24h/
   30d/360d, min/max/avg buckets, clock-aligned), not fetched from the Pi; SD persistence
   later. A simulator implements the same `PowerSource` interface as the clamps, driven from
-  serial (`<ac|all> <W|off|sb> [r [s]]`, `speed n`). Step 1 verified on the board.
+  serial (`<ac|all> <W|off|sb> [r [s]]`, `speed n`). Steps 1-4 done and reviewed on the
+  TFT: top bar (clock, climate, WiFi), 2x2 grid, encoder highlight/expand, zoom levels
+  with clock axis, OFF cues (<= 10 W), numbers-only view with proportional fonts.
 - Next: calibration load, fill
   then clamps 2-4, then HA on the Pi.
