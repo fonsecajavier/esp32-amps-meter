@@ -296,7 +296,9 @@ room/<name>/ac/state           (assumed state, retained)
   a WiFi upload flipped the slot app0 -> app1 and the board rebooted into it. Upload with
   `tools/flash.sh ac_panel <board ip>`; from the Claude shell macOS blocks LAN sockets, so
   it goes through the Pi: `OTA_VIA=fonsecajavier@192.168.5.112 tools/flash.sh ac_panel <ip>`.
-  Not reliable yet: 2 of 4 uploads died mid-way (`Broken pipe`); the old firmware stays.
+  Early uploads were flaky (2 of 7 died mid-way with `Broken pipe`, old firmware kept).
+  Added `WiFi.setSleep(false)` and `ArduinoOTA.setTimeout(5000)`: 5 of 5 uploads then
+  succeeded and ping dropped from 70-1360 ms to 8-71 ms.
 - All parts for phases 1-5 are on hand; USB-C panel-mount extension and needle files on order.
 - `pin_test` done: every header pin verified, TFT + encoder + KEY0 + MH-FMD buzzer, SHT41,
   DS3231 (NTP-synced over WiFi) and the SD reader (32 GB FAT32, append + read back) wired

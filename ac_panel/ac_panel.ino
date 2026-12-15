@@ -74,6 +74,7 @@ void setup() {
   if (shtOk) { sht4.setPrecision(SHT4X_HIGH_PRECISION); sht4.setHeater(SHT4X_NO_HEATER); }
 #if HAVE_WIFI
   WiFi.mode(WIFI_STA); WiFi.begin(WIFI_SSID, WIFI_PASS);   // non-blocking; the bar shows when it lands
+  WiFi.setSleep(false);   // keep the radio awake: modem sleep delays packets (slow pings, stalled OTA uploads)
 #endif
   ui.begin();
   input.begin();
@@ -130,6 +131,7 @@ void updateStatus() {
   if (status.wifi && !otaStarted) {
     ArduinoOTA.setHostname(OTA_HOSTNAME);
     ArduinoOTA.setPassword(OTA_PASS);
+    ArduinoOTA.setTimeout(5000);   // ms without data before an upload is abandoned (default 1000)
     // Say on serial why an upload died (1 = begin, 2 = connect, 3 = receive, 4 = end; 0 = auth).
     ArduinoOTA.onError([](ota_error_t e) { Serial.printf("OTA error %u, rssi %d dBm\n", e, WiFi.RSSI()); });
     ArduinoOTA.begin();
