@@ -132,8 +132,21 @@ void updateStatus() {
     ArduinoOTA.setHostname(OTA_HOSTNAME);
     ArduinoOTA.setPassword(OTA_PASS);
     ArduinoOTA.setTimeout(5000);   // ms without data before an upload is abandoned (default 1000)
-    // Say on serial why an upload died (1 = begin, 2 = connect, 3 = receive, 4 = end; 0 = auth).
-    ArduinoOTA.onError([](ota_error_t e) { Serial.printf("OTA error %u, rssi %d dBm\n", e, WiFi.RSSI()); });
+    // Upload progress on the TFT. A full-screen redraw takes ~40 ms, so only when the percent changes.
+    ArduinoOTA.onStart([]() { ui.drawOta("Updating firmware", 0); });
+    ArduinoOTA.onProgress([](unsigned int done, unsigned int total) {
+      static int shown = -1;
+      int pct = total ? (int)((uint64_t)done * 100 / total) : 0;
+      if (pct != shown) { shown = pct; ui.drawOta("Updating firmware", pct); }
+    });
+    ArduinoOTA.onEnd([]() { ui.drawOta("Update done, restarting", 100); });
+    // Say on serial and on the TFT why an upload died (1 = begin, 2 = connect, 3 = receive, 4 = end; 0 = auth).
+    ArduinoOTA.onError([](ota_error_t e) {
+      Serial.printf("OTA error %u, rssi %d dBm\n", e, WiFi.RSSI());
+      ui.drawOta("Update failed", -1);
+      delay(3000);          // leave the message up, then the normal view comes back
+      needDraw = true;
+    });
     ArduinoOTA.begin();
     otaStarted = true;
     // "slot" is the flash partition this firmware runs from: it flips app0 <-> app1 on every OTA upload.

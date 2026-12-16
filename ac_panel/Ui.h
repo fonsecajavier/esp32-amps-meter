@@ -102,7 +102,30 @@ public:
     flush();
   }
 
+  // Full-screen firmware-update screen: a title, and for pct 0-100 a big percentage + bar.
+  // pct < 0 = title only (used for "Update failed").
+  void drawOta(const char* title, int pct) {
+    canvas.fillScreen(C_BG);
+    canvas.setTextSize(1);
+    canvas.setFont(&FreeSans12pt7b); canvas.setTextColor(C_TEXT);
+    centerText(title, 70);
+    if (pct >= 0) {
+      char b[8]; snprintf(b, sizeof b, "%d%%", pct);
+      canvas.setFont(&FreeSansBold24pt7b);
+      centerText(b, 135);
+      canvas.drawRect(30, 165, 260, 22, C_FRAME);
+      canvas.fillRect(32, 167, 256 * pct / 100, 18, AC_COLOR[0]);
+    }
+    canvas.setFont(nullptr);     // back to the default font for the other views
+    flush();
+  }
+
 private:
+  // Print s horizontally centred with its baseline at y (current font).
+  void centerText(const char* s, int y) {
+    int16_t bx, by; uint16_t bw, bh; canvas.getTextBounds(s, 0, 0, &bx, &by, &bw, &bh);
+    canvas.setCursor((320 - bw) / 2 - bx, y); canvas.print(s);
+  }
   Adafruit_ST7789 tft{&SPI, TFT_CS, TFT_DC, TFT_RST};
   GFXcanvas16 canvas{320, 240};
   void flush() { tft.drawRGBBitmap(0, 0, canvas.getBuffer(), 320, 240); }

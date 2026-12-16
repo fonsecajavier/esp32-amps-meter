@@ -299,6 +299,8 @@ room/<name>/ac/state           (assumed state, retained)
   Early uploads were flaky (2 of 7 died mid-way with `Broken pipe`, old firmware kept).
   Added `WiFi.setSleep(false)` and `ArduinoOTA.setTimeout(5000)`: 5 of 5 uploads then
   succeeded and ping dropped from 70-1360 ms to 8-71 ms.
+  The TFT shows the upload progress ("Updating firmware", percent, green bar), confirmed
+  by eye. The "Update failed" screen has never been triggered.
 - All parts for phases 1-5 are on hand; USB-C panel-mount extension and needle files on order.
 - `pin_test` done: every header pin verified, TFT + encoder + KEY0 + MH-FMD buzzer, SHT41,
   DS3231 (NTP-synced over WiFi) and the SD reader (32 GB FAT32, append + read back) wired
