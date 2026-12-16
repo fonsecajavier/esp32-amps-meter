@@ -1,5 +1,7 @@
 // The one interface the UI and the history depend on. The real clamp reader and the
-// simulator both implement it: once per second, a timestamp and four watt values.
+// simulator both implement it: once per second, a timestamp and four AMP values. Watts
+// are amps x the baseline voltage from Settings, applied at display time, so changing the
+// voltage rescales the whole history consistently.
 #pragma once
 #include <Arduino.h>
 
@@ -10,7 +12,7 @@ static const char* const AC_NAMES[AC_COUNT] = { "Princ", "Gio", "Ofic", "Sala" }
 
 struct Sample {
   uint32_t t;            // unix seconds (real clock, or the simulator's clock)
-  float w[AC_COUNT];     // watts per AC
+  float a[AC_COUNT];     // amps RMS per AC
 };
 
 class PowerSource {
@@ -20,7 +22,7 @@ public:
   virtual bool read(Sample& out) = 0;
 };
 
-// Number rule for the display: <10 → 2 decimals, <100 → 1 decimal, otherwise none.
+// Number rule for the display (watts or amps): <10 → 2 decimals, <100 → 1 decimal, otherwise none.
 inline String fmtW(float w) {
   if (w < 10)  return String(w, 2);
   if (w < 100) return String(w, 1);

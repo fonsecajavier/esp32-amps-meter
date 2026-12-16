@@ -22,6 +22,7 @@ public:
   }
   void setAll(float watts, int rampSeconds = 0) { for (int i = 0; i < AC_COUNT; i++) set(i, watts, rampSeconds); }
   void setSpeed(int n) { speed = max(1, n); }
+  void setVoltage(float v) { volts = v; }   // watts in the commands -> amps in the samples
   int  getSpeed() const { return speed; }
 
   // One simulated second per call, paced at `speed` calls per real second.
@@ -34,7 +35,7 @@ public:
     for (int i = 0; i < AC_COUNT; i++) {
       float w = currentWatts(i);
       float variance = 1.0f + random(-500, 501) / 10000.0f;   // ±5 %
-      out.w[i] = w * variance;
+      out.a[i] = w * variance / volts;
     }
     return true;
   }
@@ -85,4 +86,5 @@ private:
   uint32_t simNow = 0;
   unsigned long lastTickMs = 0;
   int speed = 1;
+  float volts = 220;
 };

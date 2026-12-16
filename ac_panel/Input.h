@@ -34,15 +34,17 @@ public:
   bool pushed()  { return pressed(ENC_SW, swLevel, swT); }
   bool key0()    { return pressed(KEY0, k0Level, k0T); }
 
-  // Short tones: tick on turn, blip on push. Non-blocking.
-  void tick() { beep(2200, 35); }
-  void blip() { beep(1400, 90); }
+  // Short tones: tick on turn, blip on push. Non-blocking. Silent when disabled in Settings.
+  void setBuzzer(bool on) { buzzerOn = on; }
+  void tick() { if (buzzerOn) beep(2200, 35); }
+  void blip() { if (buzzerOn) beep(1400, 90); }
   void update() { if (buzzEnd && millis() >= buzzEnd) { ledcWrite(BUZZER, 1023); buzzEnd = 0; } }
 
 private:
   uint8_t prev = 3; int acc = 0;
   int swLevel = HIGH, k0Level = HIGH; unsigned long swT = 0, k0T = 0;
   unsigned long buzzEnd = 0;
+  bool buzzerOn = true;
   bool pressed(int pin, int& last, unsigned long& t) {
     int v = digitalRead(pin);
     if (v != last && millis() - t > 30) { last = v; t = millis(); return v == LOW; }

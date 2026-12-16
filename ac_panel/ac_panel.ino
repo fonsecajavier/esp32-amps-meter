@@ -3,6 +3,8 @@
 // Step 3: encoder: turn = move the highlight, push = expand that AC / back to the grid.
 // Step 4: in the expanded view, turn = zoom level (1m 1h 4h 12h 24h 30d 360d).
 // A further push shows the numbers-only view (name, OFF, big wattage); one more = grid.
+// KEY0 on the grid opens Settings (buzzer, watts/amps, baseline voltage; stored in NVS);
+// KEY0 anywhere else returns to the grid.
 //
 // Serial commands (115200, type a line and send):
 //   <1-4|all> <watts|off|sb> [r [seconds]]   set an AC (simulator). r = ramp, default 20 s
@@ -11,6 +13,7 @@
 //   d <level> [ac] [n]   dump the newest n buckets (default 10) of a level (1m 1h 4h 12h
 //                    24h 30d 360d) for one AC (default 1)
 //   p                toggle the once-per-second print of the live sample
+//   s                print the settings
 #include <Wire.h>
 #include <RTClib.h>
 #include <Adafruit_SHT4x.h>
@@ -38,6 +41,7 @@
 #include "History.h"
 #include "Ui.h"
 #include "Input.h"
+#include "Settings.h"
 
 #define I2C_SDA 8
 #define I2C_SCL 9
@@ -52,13 +56,16 @@ Adafruit_SHT4x sht4;
 bool shtOk = false;
 Status status;
 Input input;
+Settings settings;
 bool printLive = false;
 
 // UI state: grid with a highlighted frame, or one AC expanded.
-enum View { GRID, SINGLE, BIG };   // push cycles GRID -> SINGLE -> BIG -> GRID
+enum View { GRID, SINGLE, BIG, SETTINGS };   // push cycles GRID -> SINGLE -> BIG -> GRID; KEY0 on GRID -> SETTINGS
 View view = GRID;
 int selected = 0;      // highlighted / expanded AC
 int level = 0;         // zoom level in SINGLE (0 = live 1 minute)
+int setCursor = 0;     // SETTINGS: row under the cursor
+bool setEditing = false;   // SETTINGS: turning changes the voltage
 bool needDraw = true;
 bool otaStarted = false;   // ArduinoOTA.begin() needs WiFi up, so it is called on the first connect
 
@@ -70,18 +77,26 @@ void setup() {
   rtcOk = rtc.begin(&Wire) && !rtc.lostPower();
   uint32_t start = rtcOk ? rtc.now().unixtime() : 0;
   sim.begin(start);
+  settings.load();
+  sim.setVoltage(settings.voltage);
   shtOk = sht4.begin(&Wire);
   if (shtOk) { sht4.setPrecision(SHT4X_HIGH_PRECISION); sht4.setHeater(SHT4X_NO_HEATER); }
 #if HAVE_WIFI
   WiFi.mode(WIFI_STA); WiFi.begin(WIFI_SSID, WIFI_PASS);   // non-blocking; the bar shows when it lands
   WiFi.setSleep(false);   // keep the radio awake: modem sleep delays packets (slow pings, stalled OTA uploads)
 #endif
-  ui.begin();
+  ui.begin(&settings);
   input.begin();
+  input.setBuzzer(settings.buzzer);
   Serial.println();
   Serial.printf("=== ac_panel step 1: simulator + history ===\nclock start %lu (%s)\n",
                 (unsigned long)start, start ? "from DS3231" : "no RTC, epoch 0");
-  Serial.println("Commands: <1-4|all> <watts|off|sb> [r [s]] | speed <n> | ? | d <level> [ac] [n] | p");
+  Serial.println("Commands: <1-4|all> <watts|off|sb> [r [s]] | speed <n> | ? | d <level> [ac] [n] | p | s");
+  printSettings();
+}
+
+void printSettings() {
+  Serial.printf("settings: buzzer %s, unit %s, voltage %u V\n", settings.buzzer ? "on" : "off", settings.showAmps ? "amps" : "watts", settings.voltage);
 }
 
 int levelIndex(const String& name) {
@@ -92,6 +107,7 @@ int levelIndex(const String& name) {
 void handleLine(String line) {
   line.trim();
   if (!line.length()) return;
+  if (line == "s") { printSettings(); return; }
   if (line == "p") { printLive = !printLive; Serial.println(printLive ? "live print on" : "live print off"); return; }
   if (line.startsWith("d ")) {
     // d <level> [ac] [n]
@@ -157,6 +173,12 @@ void updateStatus() {
 #endif
 }
 
+// Leaving Settings (Back row or KEY0) saves to NVS and returns to the grid.
+void leaveSettings() {
+  settings.save(); setEditing = false; view = GRID;
+  printSettings();
+}
+
 // Encoder and buttons.
 void handleInput() {
   input.update();
@@ -165,16 +187,32 @@ void handleInput() {
     input.tick();
     if (view == GRID) selected = (selected + d + AC_COUNT) % AC_COUNT;
     else if (view == SINGLE) level = constrain(level - d, 0, LEVEL_COUNT - 1);   // clockwise = zoom in (shorter window)
+    else if (view == SETTINGS) {
+      if (setEditing) { settings.voltage = constrain((int)settings.voltage + d, 100, 260); sim.setVoltage(settings.voltage); }
+      else setCursor = (setCursor + d + SET_ROWS) % SET_ROWS;
+    }
     needDraw = true;
   }
   if (input.pushed()) {
     input.blip();
     if (view == GRID) { view = SINGLE; level = 0; }
     else if (view == SINGLE) view = BIG;
-    else view = GRID;
+    else if (view == BIG) view = GRID;
+    else {   // SETTINGS: act on the row under the cursor
+      if (setCursor == SET_BUZZER) { settings.buzzer = !settings.buzzer; input.setBuzzer(settings.buzzer); }
+      else if (setCursor == SET_UNIT) settings.showAmps = !settings.showAmps;
+      else if (setCursor == SET_VOLTAGE) setEditing = !setEditing;
+      else leaveSettings();
+    }
     needDraw = true;
   }
-  if (input.key0()) { input.blip(); view = GRID; needDraw = true; }   // KEY0 = always back to the grid
+  if (input.key0()) {
+    input.blip();
+    if (view == GRID) { view = SETTINGS; setCursor = 0; setEditing = false; }   // KEY0 on the grid opens Settings
+    else if (view == SETTINGS) leaveSettings();
+    else view = GRID;                                                           // elsewhere: back to the grid
+    needDraw = true;
+  }
 }
 
 void loop() {
@@ -195,8 +233,8 @@ void loop() {
     history.add(s); fresh = true;
     if (printLive && sim.getSpeed() == 1)
       Serial.printf("%lu  %s %s  %s %s  %s %s  %s %s\n", (unsigned long)s.t,
-                    AC_NAMES[0], fmtW(s.w[0]).c_str(), AC_NAMES[1], fmtW(s.w[1]).c_str(),
-                    AC_NAMES[2], fmtW(s.w[2]).c_str(), AC_NAMES[3], fmtW(s.w[3]).c_str());
+                    AC_NAMES[0], fmtW(s.a[0] * settings.voltage).c_str(), AC_NAMES[1], fmtW(s.a[1] * settings.voltage).c_str(),
+                    AC_NAMES[2], fmtW(s.a[2] * settings.voltage).c_str(), AC_NAMES[3], fmtW(s.a[3] * settings.voltage).c_str());
   }
   // Redraw on input right away, otherwise at most ~4 times a second on new data.
   static unsigned long lastDraw = 0;
@@ -204,6 +242,7 @@ void loop() {
     lastDraw = millis(); needDraw = false;
     if (view == GRID) ui.drawGrid(history, 0, status, selected);
     else if (view == SINGLE) ui.drawSingle(history, selected, level, status);
-    else ui.drawBig(history, selected, status);
+    else if (view == BIG) ui.drawBig(history, selected, status);
+    else ui.drawSettings(status, setCursor, setEditing);
   }
 }

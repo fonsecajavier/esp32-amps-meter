@@ -10,6 +10,7 @@
 #include <Fonts/FreeSans12pt7b.h>
 #include <SPI.h>
 #include "History.h"
+#include "Settings.h"
 #include <time.h>
 
 // What the top bar shows. Filled in by the sketch each second.
@@ -37,9 +38,13 @@ struct Status {
 static const uint16_t AC_COLOR[AC_COUNT] = { 0x2E8B /*green*/, 0x1C9F /*blue*/, 0xFC60 /*orange*/, 0x8A3C /*purple*/ };
 static const uint16_t AC_BAND[AC_COUNT]  = { 0x0220, 0x0109, 0x2080, 0x2008 };  // darker, for the min/max band
 
+// Settings view: which row the cursor is on, and whether the voltage is being edited.
+enum SettingRow { SET_BUZZER, SET_UNIT, SET_VOLTAGE, SET_BACK, SET_ROWS };
+
 class Ui {
 public:
-  void begin() {
+  void begin(const Settings* settings) {
+    cfg = settings;
     pinMode(TFT_BL, OUTPUT); digitalWrite(TFT_BL, HIGH);
     SPI.begin(TFT_SCK, -1, TFT_MOSI, TFT_CS);
     tft.init(240, 320);
@@ -62,12 +67,12 @@ public:
     flush();
   }
 
-  // One AC, numbers only: name, OFF label and the live wattage as big as the screen allows.
+  // One AC, numbers only: name, OFF label and the live value as big as the screen allows.
   void drawBig(const History& h, int ac, const Status& st) {
     canvas.fillScreen(C_BG);
     drawBar(st);
     const Bucket* last = h.latest(ac, 0);
-    bool off = last && last->avg() <= OFF_WATTS;
+    bool off = last && isOff(last->avg());
     // Proportional fonts: the cursor is the text BASELINE, and they draw with no background.
     // name, 18 pt bold, top left
     canvas.setFont(&FreeSansBold24pt7b); canvas.setTextSize(1);
@@ -80,17 +85,43 @@ public:
       canvas.setTextColor(C_TEXT); canvas.setCursor(320 - 10 - bw - 8, BAR_H + 12 + bh + 6); canvas.print("OFF");
     }
     // wattage: 18 pt bold at triple size (~78 px tall), centred with the unit after it
-    String val = last ? fmtW(last->avg()) : String("--");
+    String val = last ? fmtW(disp(last->avg())) : String("--");
+    String unitS = String(" ") + unit();
     canvas.setFont(&FreeSansBold18pt7b); canvas.setTextSize(3);
     int16_t x1, y1; uint16_t wv, hv; canvas.getTextBounds(val, 0, 0, &x1, &y1, &wv, &hv);
     canvas.setFont(&FreeSans12pt7b); canvas.setTextSize(1);
-    int16_t x2, y2; uint16_t wu, hu; canvas.getTextBounds(" W", 0, 0, &x2, &y2, &wu, &hu);
+    int16_t x2, y2; uint16_t wu, hu; canvas.getTextBounds(unitS, 0, 0, &x2, &y2, &wu, &hu);
     int x0 = (320 - (int)wv - (int)wu) / 2, base = BAR_H + 66 + (240 - BAR_H - 66) / 2 + hv / 2;
     canvas.setFont(&FreeSansBold18pt7b); canvas.setTextSize(3); canvas.setTextColor(off ? C_DIM : C_TEXT);
     canvas.setCursor(x0 - x1, base); canvas.print(val);
     canvas.setFont(&FreeSans12pt7b); canvas.setTextSize(1); canvas.setTextColor(C_DIM);
-    canvas.setCursor(x0 + wv + 4, base); canvas.print(" W");
+    canvas.setCursor(x0 + wv + 4, base); canvas.print(unitS);
     canvas.setFont(nullptr); canvas.setTextSize(1);     // back to the default font for the other views
+    flush();
+  }
+
+  // Settings: a list of rows, the cursor row framed in the accent colour; editing shows
+  // the voltage between < > and the turn changes it.
+  void drawSettings(const Status& st, int cursor, bool editing) {
+    canvas.fillScreen(C_BG);
+    drawBar(st);
+    canvas.setTextSize(2); canvas.setTextColor(C_TEXT, C_BG);
+    canvas.setCursor(10, BAR_H + 10); canvas.print("Settings");
+    const char* labels[SET_ROWS] = { "Buzzer", "Unit", "Voltage", "Back" };
+    for (int i = 0; i < SET_ROWS; i++) {
+      int y = BAR_H + 40 + i * 38;
+      if (i == cursor) { canvas.fillRect(6, y - 6, 308, 30, 0x1082); canvas.drawRect(6, y - 6, 308, 30, AC_COLOR[0]); }
+      canvas.setTextColor(C_TEXT, i == cursor ? 0x1082 : C_BG);
+      canvas.setCursor(16, y); canvas.print(labels[i]);
+      String v;
+      if (i == SET_BUZZER)  v = cfg->buzzer ? "On" : "Off";
+      if (i == SET_UNIT)    v = cfg->showAmps ? "Amps (A)" : "Watts (W)";
+      if (i == SET_VOLTAGE) v = (editing ? "< " : "") + String(cfg->voltage) + " V" + (editing ? " >" : "");
+      canvas.setTextColor(i == SET_VOLTAGE && editing ? AC_COLOR[0] : C_TEXT, i == cursor ? 0x1082 : C_BG);
+      canvas.setCursor(304 - v.length() * 12, y); canvas.print(v);
+    }
+    canvas.setTextSize(1); canvas.setTextColor(C_DIM, C_BG);
+    canvas.setCursor(10, 226); canvas.print(editing ? "turn: change   push: done" : "turn: move   push: change   KEY0: back");
     flush();
   }
 
@@ -121,6 +152,12 @@ public:
   }
 
 private:
+  const Settings* cfg = nullptr;
+  // Display value from stored amps: watts (amps x baseline voltage) or amps.
+  float disp(float amps) const { return cfg->showAmps ? amps : amps * cfg->voltage; }
+  const char* unit() const { return cfg->showAmps ? "A" : "W"; }
+  bool isOff(float amps) const { return amps * cfg->voltage <= OFF_WATTS; }   // threshold is in watts
+
   // Print s horizontally centred with its baseline at y (current font).
   void centerText(const char* s, int y) {
     int16_t bx, by; uint16_t bw, bh; canvas.getTextBounds(s, 0, 0, &bx, &by, &bw, &bh);
@@ -151,14 +188,14 @@ private:
     canvas.drawRect(x, y, w, hgt, C_FRAME);
     // title row: "1 Princ" left, live value right
     const Bucket* last = h.latest(ac, 0);          // live value: the latest second, at any zoom
-    bool off = last && last->avg() <= OFF_WATTS;
+    bool off = last && isOff(last->avg());
     canvas.setTextSize(2);
     canvas.setTextColor(off ? C_DIM : AC_COLOR[ac], C_BG);
     canvas.setCursor(x + 4, y + 4); canvas.print(ac + 1); canvas.print(' '); canvas.print(AC_NAMES[ac]);
-    String val = last ? fmtW(last->avg()) : String("--");
+    String val = last ? fmtW(disp(last->avg())) : String("--");
     canvas.setTextColor(off ? C_DIM : C_TEXT, C_BG);
     canvas.setCursor(x + w - 4 - val.length() * 12 - (big ? 24 : 0), y + 4); canvas.print(val);
-    if (big) { canvas.setTextColor(C_DIM, C_BG); canvas.setCursor(x + w - 4 - 12, y + 4); canvas.print('W'); }
+    if (big) { canvas.setTextColor(C_DIM, C_BG); canvas.setCursor(x + w - 4 - 12, y + 4); canvas.print(unit()); }
     if (off) {   // OFF badge left of the value
       int bx = x + w - 4 - val.length() * 12 - (big ? 24 : 0) - 30;
       canvas.fillRoundRect(bx, y + 5, 24, 12, 3, C_FRAME);
@@ -221,7 +258,7 @@ private:
       int cx = px + (int)((long)i * (pw - 1) / (lv.count - 1));
       if (!b) { prevY = -1; continue; }
       int y1 = Y(b->maxW), y2 = Y(b->minW);
-      bool offHere = b->avg() <= OFF_WATTS;        // off periods draw in grey
+      bool offHere = isOff(b->avg());              // off periods draw in grey
       canvas.drawFastVLine(cx, y1, max(1, y2 - y1 + 1), offHere ? C_GRID : AC_BAND[ac]);
       int ya = Y(b->avg());
       uint16_t lc = offHere ? C_DIM : AC_COLOR[ac];
@@ -234,8 +271,8 @@ private:
     for (int gx = px; gx < px + pw; gx += 4) canvas.drawPixel(gx, yAvg, C_DIM);
     int th = 8 * ts;   // text height
     canvas.setTextSize(ts);
-    canvas.setTextColor(C_TEXT, C_BG); canvas.setCursor(lx, py);                                  canvas.print(fmtW(hi - pad));
-    canvas.setTextColor(C_DIM, C_BG);  canvas.setCursor(lx, constrain(yAvg - th / 2, py + th + 1, py + ph - 2 * th - 1)); canvas.print(fmtW(avg));
-    canvas.setTextColor(C_TEXT, C_BG); canvas.setCursor(lx, py + ph - th);                        canvas.print(fmtW(lo + pad > 0 ? lo + pad : 0));
+    canvas.setTextColor(C_TEXT, C_BG); canvas.setCursor(lx, py);                                  canvas.print(fmtW(disp(hi - pad)));
+    canvas.setTextColor(C_DIM, C_BG);  canvas.setCursor(lx, constrain(yAvg - th / 2, py + th + 1, py + ph - 2 * th - 1)); canvas.print(fmtW(disp(avg)));
+    canvas.setTextColor(C_TEXT, C_BG); canvas.setCursor(lx, py + ph - th);                        canvas.print(fmtW(disp(lo + pad > 0 ? lo + pad : 0)));
   }
 };

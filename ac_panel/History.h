@@ -36,8 +36,8 @@ public:
       int idx = (s.t / lv.bucketSec) % lv.count;
       for (int ac = 0; ac < AC_COUNT; ac++) {
         Bucket& b = rings[ac][L][idx];
-        if (b.t0 != t0) { b.t0 = t0; b.minW = b.maxW = s.w[ac]; b.sumW = 0; b.n = 0; }  // new bucket
-        float w = s.w[ac];
+        if (b.t0 != t0) { b.t0 = t0; b.minW = b.maxW = s.a[ac]; b.sumW = 0; b.n = 0; }  // new bucket
+        float w = s.a[ac];   // buckets hold amps; the 'W' in the field names is historical
         if (w < b.minW) b.minW = w;
         if (w > b.maxW) b.maxW = w;
         b.sumW += w; b.n++;
