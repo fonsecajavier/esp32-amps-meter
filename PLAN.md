@@ -327,5 +327,10 @@ room/<name>/ac/state           (assumed state, retained)
   serial (`<ac|all> <W|off|sb> [r [s]]`, `speed n`). Steps 1-4 done and reviewed on the
   TFT: top bar (clock, climate, WiFi), 2x2 grid, encoder highlight/expand, zoom levels
   with clock axis, OFF cues (<= 10 W), numbers-only view with proportional fonts.
+- Settings view (KEY0 on the grid, 2026-12-16): buzzer on/off, watts/amps, baseline voltage
+  (default 220 V), stored in NVS (`Preferences`, namespace `panel`), not on the SD card.
+  Samples now carry amps; watts = amps x voltage at display time. Serial writes are
+  non-blocking (`setTxTimeoutMs(0)`): a print with no monitor attached used to stall the
+  loop for seconds.
 - Next: calibration load, fill
   then clamps 2-4, then HA on the Pi.
