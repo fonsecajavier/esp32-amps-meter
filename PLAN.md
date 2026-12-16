@@ -302,7 +302,7 @@ room/<name>/ac/state           (assumed state, retained)
   The TFT shows the upload progress ("Updating firmware", percent, green bar), confirmed
   by eye. Failure path tested by killing the uploader at 25%: serial `OTA error 4`,
   no reboot, old firmware kept running, and the next upload succeeded. The "Update failed"
-  screen itself is not yet confirmed by eye.
+  screen was confirmed by eye on a second run (killed at 26%).
 - All parts for phases 1-5 are on hand; USB-C panel-mount extension and needle files on order.
 - `pin_test` done: every header pin verified, TFT + encoder + KEY0 + MH-FMD buzzer, SHT41,
   DS3231 (NTP-synced over WiFi) and the SD reader (32 GB FAT32, append + read back) wired
