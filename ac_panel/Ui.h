@@ -198,13 +198,31 @@ private:
     canvas.setTextColor(off ? C_DIM : AC_COLOR[ac], C_BG);
     canvas.setCursor(x + 4, y + 4); canvas.print(ac + 1); canvas.print(' '); canvas.print(AC_NAMES[ac]);
     String val = last ? fmtW(disp(last->avg())) : String("--");
-    canvas.setTextColor(off ? C_DIM : C_TEXT, C_BG);
-    canvas.setCursor(x + w - 4 - val.length() * 12 - (big ? 24 : 0), y + 4); canvas.print(val);
-    if (big) { canvas.setTextColor(C_DIM, C_BG); canvas.setCursor(x + w - 4 - 12, y + 4); canvas.print(unit()); }
+    String u = String(" ") + unit();                // " W" or " A" per the settings
+    int valX;                                       // left edge of the value, for the OFF badge
+    if (big) {
+      // single view: the live value in the 18 pt bold proportional face (~26 px tall), right-aligned,
+      // with a smaller unit after it. Proportional fonts: cursor = baseline, no background.
+      canvas.setFont(&FreeSansBold18pt7b); canvas.setTextSize(1);
+      int16_t bx1, by1; uint16_t wv, hv; canvas.getTextBounds(val, 0, 0, &bx1, &by1, &wv, &hv);
+      canvas.setFont(&FreeSans12pt7b);
+      int16_t bx2, by2; uint16_t wu, hu; canvas.getTextBounds(u, 0, 0, &bx2, &by2, &wu, &hu);
+      int base = y + 30;
+      valX = x + w - 4 - (int)wu - (int)wv;
+      canvas.setFont(&FreeSansBold18pt7b); canvas.setTextColor(off ? C_DIM : C_TEXT);
+      canvas.setCursor(valX - bx1, base); canvas.print(val);
+      canvas.setFont(&FreeSans12pt7b); canvas.setTextColor(C_DIM);
+      canvas.setCursor(valX + wv + 2, base); canvas.print(u);
+      canvas.setFont(nullptr); canvas.setTextSize(2);
+    } else {
+      valX = x + w - 4 - val.length() * 12;
+      canvas.setTextColor(off ? C_DIM : C_TEXT, C_BG);
+      canvas.setCursor(valX, y + 4); canvas.print(val);
+    }
     if (off) {   // OFF badge left of the value
-      int bx = x + w - 4 - val.length() * 12 - (big ? 24 : 0) - 30;
-      canvas.fillRoundRect(bx, y + 5, 24, 12, 3, C_FRAME);
-      canvas.setTextSize(1); canvas.setTextColor(C_TEXT, C_FRAME); canvas.setCursor(bx + 4, y + 7); canvas.print("OFF");
+      int bx = valX - 30, by = big ? y + 11 : y + 5;
+      canvas.fillRoundRect(bx, by, 24, 12, 3, C_FRAME);
+      canvas.setTextSize(1); canvas.setTextColor(C_TEXT, C_FRAME); canvas.setCursor(bx + 4, by + 2); canvas.print("OFF");
     }
     if (big) {   // level name under the title, left; the chart gets an X axis strip
       canvas.setTextSize(1); canvas.setTextColor(C_DIM, C_BG);
@@ -212,7 +230,8 @@ private:
     }
     // chart area: Y labels on the left (4-5 chars; size 1 = 6 px/char, size 2 = 12), plot to the right
     int ts = big ? 2 : 1;
-    int lx = x + 3, px = x + 6 + 5 * 6 * ts, py = y + 24, pw = w - 10 - 5 * 6 * ts, ph = hgt - 30 - (big ? 10 : 0);
+    // the taller value in the single view pushes the chart down by 14 px
+    int lx = x + 3, px = x + 6 + 5 * 6 * ts, py = y + 24 + (big ? 14 : 0), pw = w - 10 - 5 * 6 * ts, ph = hgt - 30 - (big ? 24 : 0);
     drawChart(h, ac, level, lx, px, py, pw, ph, ts);
     if (big) drawXAxis(h, level, px, py + ph, pw);
   }
