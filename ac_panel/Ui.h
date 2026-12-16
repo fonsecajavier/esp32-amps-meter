@@ -42,7 +42,7 @@ static const uint16_t AC_COLOR[AC_COUNT] = { 0x2E8B /*green*/, 0x1C9F /*blue*/, 
 static const uint16_t AC_BAND[AC_COUNT]  = { 0x0220, 0x0109, 0x2080, 0x2008 };  // darker, for the min/max band
 
 // Settings view: which row the cursor is on, and whether the voltage is being edited.
-enum SettingRow { SET_BUZZER, SET_UNIT, SET_VOLTAGE, SET_BACK, SET_ROWS };
+enum SettingRow { SET_BUZZER, SET_UNIT, SET_VOLTAGE, SET_OFF, SET_BACK, SET_ROWS };
 
 class Ui {
 public:
@@ -113,18 +113,20 @@ public:
     canvas.setCursor(10, BAR_H + 26); canvas.print("Settings");
     canvas.setFont(nullptr);
     canvas.drawFastHLine(10, BAR_H + 34, 300, C_FRAME);
-    const char* labels[SET_ROWS] = { "Buzzer", "Unit", "Voltage", "Back" };
+    const char* labels[SET_ROWS] = { "Buzzer", "Unit", "Voltage", "Off below", "Back" };
     canvas.setTextSize(2);
     for (int i = 0; i < SET_ROWS; i++) {
-      int y = BAR_H + 54 + i * 38;
+      int y = BAR_H + 48 + i * 32;
       if (i == cursor) { canvas.fillRect(6, y - 6, 308, 30, 0x1082); canvas.drawRect(6, y - 6, 308, 30, AC_COLOR[0]); }
       canvas.setTextColor(C_TEXT, i == cursor ? 0x1082 : C_BG);
       canvas.setCursor(16, y); canvas.print(labels[i]);
       String v;
       if (i == SET_BUZZER)  v = cfg->buzzer ? "On" : "Off";
       if (i == SET_UNIT)    v = cfg->showAmps ? "Amps (A)" : "Watts (W)";
-      if (i == SET_VOLTAGE) v = (editing ? "< " : "") + String(cfg->voltage) + " V" + (editing ? " >" : "");
-      canvas.setTextColor(i == SET_VOLTAGE && editing ? AC_COLOR[0] : C_TEXT, i == cursor ? 0x1082 : C_BG);
+      bool ed = editing && i == cursor;              // the row being edited shows < value >
+      if (i == SET_VOLTAGE) v = (ed ? "< " : "") + String(cfg->voltage) + " V" + (ed ? " >" : "");
+      if (i == SET_OFF)     v = (ed ? "< " : "") + String(cfg->offWatts) + " W" + (ed ? " >" : "");
+      canvas.setTextColor(ed ? AC_COLOR[0] : C_TEXT, i == cursor ? 0x1082 : C_BG);
       canvas.setCursor(304 - v.length() * 12, y); canvas.print(v);
     }
     canvas.setTextSize(1); canvas.setTextColor(C_DIM, C_BG);
@@ -163,7 +165,7 @@ private:
   // Display value from stored amps: watts (amps x baseline voltage) or amps.
   float disp(float amps) const { return cfg->showAmps ? amps : amps * cfg->voltage; }
   const char* unit() const { return cfg->showAmps ? "A" : "W"; }
-  bool isOff(float amps) const { return amps * cfg->voltage <= OFF_WATTS; }   // threshold is in watts
+  bool isOff(float amps) const { return amps * cfg->voltage <= cfg->offWatts; }   // threshold is in watts
 
   // Print s horizontally centred with its baseline at y (current font).
   void centerText(const char* s, int y) {

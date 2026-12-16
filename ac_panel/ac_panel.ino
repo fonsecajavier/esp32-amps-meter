@@ -98,7 +98,7 @@ void setup() {
 }
 
 void printSettings() {
-  Serial.printf("settings: buzzer %s, unit %s, voltage %u V\n", settings.buzzer ? "on" : "off", settings.showAmps ? "amps" : "watts", settings.voltage);
+  Serial.printf("settings: buzzer %s, unit %s, voltage %u V, off below %u W\n", settings.buzzer ? "on" : "off", settings.showAmps ? "amps" : "watts", settings.voltage, settings.offWatts);
 }
 
 int levelIndex(const String& name) {
@@ -191,7 +191,8 @@ void handleInput() {
     if (view == GRID) selected = (selected + d + AC_COUNT) % AC_COUNT;
     else if (view == SINGLE) level = constrain(level - d, 0, LEVEL_COUNT - 1);   // clockwise = zoom in (shorter window)
     else if (view == SETTINGS) {
-      if (setEditing) { settings.voltage = constrain((int)settings.voltage + d, 100, 260); sim.setVoltage(settings.voltage); }
+      if (setEditing && setCursor == SET_VOLTAGE) { settings.voltage = constrain((int)settings.voltage + d, 100, 260); sim.setVoltage(settings.voltage); }
+      else if (setEditing && setCursor == SET_OFF) settings.offWatts = constrain((int)settings.offWatts + d, 1, 500);
       else setCursor = (setCursor + d + SET_ROWS) % SET_ROWS;
     }
     needDraw = true;
@@ -204,7 +205,7 @@ void handleInput() {
     else {   // SETTINGS: act on the row under the cursor
       if (setCursor == SET_BUZZER) { settings.buzzer = !settings.buzzer; input.setBuzzer(settings.buzzer); }
       else if (setCursor == SET_UNIT) settings.showAmps = !settings.showAmps;
-      else if (setCursor == SET_VOLTAGE) setEditing = !setEditing;
+      else if (setCursor == SET_VOLTAGE || setCursor == SET_OFF) setEditing = !setEditing;
       else leaveSettings();
     }
     needDraw = true;
