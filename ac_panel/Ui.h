@@ -275,9 +275,12 @@ private:
     }
     canvas.drawFastHLine(px, py + ph - 1, pw, C_GRID);
     if (n == 0) { canvas.setTextSize(1); canvas.setTextColor(C_DIM, C_BG); canvas.setCursor(px + 4, py + ph / 2 - 4); canvas.print("no data"); return; }
-    if (hi - lo < 1) { hi += 0.5f; lo -= 0.5f; }         // flat line: give it a little height
-    float pad = (hi - lo) * 0.08f; hi += pad; lo = max(0.0f, lo - pad);
     float avg = sum / n;
+    float loTrue = lo, hiTrue = hi;                        // the labels show these, not the padded range
+    // Buckets are in amps. A flat line still needs some height: at least 1 W (or 0.01 A) of span.
+    float minSpan = cfg->showAmps ? 0.01f : 1.0f / cfg->voltage;
+    if (hi - lo < minSpan) { float c = (hi + lo) / 2; hi = c + minSpan / 2; lo = c - minSpan / 2; }
+    float pad = (hi - lo) * 0.08f; hi += pad; lo = max(0.0f, lo - pad);
     auto Y = [&](float w) { return py + ph - 1 - (int)((w - lo) / (hi - lo) * (ph - 1)); };
     // band + line, one column per bucket, scaled to the plot width
     int prevY = -1, prevX = -1;
@@ -299,8 +302,8 @@ private:
     for (int gx = px; gx < px + pw; gx += 4) canvas.drawPixel(gx, yAvg, C_DIM);
     int th = 8 * ts;   // text height
     canvas.setTextSize(ts);
-    canvas.setTextColor(C_TEXT, C_BG); canvas.setCursor(lx, py);                                  canvas.print(fmtW(disp(hi - pad)));
+    canvas.setTextColor(C_TEXT, C_BG); canvas.setCursor(lx, py);                                  canvas.print(fmtW(disp(hiTrue)));
     canvas.setTextColor(C_DIM, C_BG);  canvas.setCursor(lx, constrain(yAvg - th / 2, py + th + 1, py + ph - 2 * th - 1)); canvas.print(fmtW(disp(avg)));
-    canvas.setTextColor(C_TEXT, C_BG); canvas.setCursor(lx, py + ph - th);                        canvas.print(fmtW(disp(lo + pad > 0 ? lo + pad : 0)));
+    canvas.setTextColor(C_TEXT, C_BG); canvas.setCursor(lx, py + ph - th);                        canvas.print(fmtW(disp(loTrue)));
   }
 };
