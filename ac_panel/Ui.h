@@ -36,6 +36,8 @@ struct Status {
 #define C_TEXT    0xC618
 #define C_DIM     0x7BEF
 #define C_GRID    0x2104
+#define C_OFF     0xA000           // dark red: the OFF badge, readable from across the room
+#define C_OFF_TXT 0xFFFF
 static const uint16_t AC_COLOR[AC_COUNT] = { 0x2E8B /*green*/, 0x1C9F /*blue*/, 0xFC60 /*orange*/, 0x8A3C /*purple*/ };
 static const uint16_t AC_BAND[AC_COUNT]  = { 0x0220, 0x0109, 0x2080, 0x2008 };  // darker, for the min/max band
 
@@ -82,8 +84,8 @@ public:
     if (off) {   // OFF badge, top right
       canvas.setFont(&FreeSansBold18pt7b);
       int16_t bx, by; uint16_t bw, bh; canvas.getTextBounds("OFF", 0, 0, &bx, &by, &bw, &bh);
-      canvas.fillRoundRect(320 - 10 - bw - 16, BAR_H + 12, bw + 16, bh + 14, 6, C_FRAME);
-      canvas.setTextColor(C_TEXT); canvas.setCursor(320 - 10 - bw - 8, BAR_H + 12 + bh + 6); canvas.print("OFF");
+      canvas.fillRoundRect(320 - 10 - bw - 16, BAR_H + 12, bw + 16, bh + 14, 6, C_OFF);
+      canvas.setTextColor(C_OFF_TXT); canvas.setCursor(320 - 10 - bw - 8, BAR_H + 12 + bh + 6); canvas.print("OFF");
     }
     // wattage: 18 pt bold at triple size (~78 px tall), centred with the unit after it
     String val = last ? fmtW(disp(last->avg())) : String("--");
@@ -221,8 +223,8 @@ private:
     }
     if (off) {   // OFF badge left of the value
       int bx = valX - 30, by = big ? y + 11 : y + 5;
-      canvas.fillRoundRect(bx, by, 24, 12, 3, C_FRAME);
-      canvas.setTextSize(1); canvas.setTextColor(C_TEXT, C_FRAME); canvas.setCursor(bx + 4, by + 2); canvas.print("OFF");
+      canvas.fillRoundRect(bx, by, 24, 12, 3, C_OFF);
+      canvas.setTextSize(1); canvas.setTextColor(C_OFF_TXT, C_OFF); canvas.setCursor(bx + 4, by + 2); canvas.print("OFF");
     }
     if (big) {   // level name under the title, left; the chart gets an X axis strip
       canvas.setTextSize(1); canvas.setTextColor(C_DIM, C_BG);
