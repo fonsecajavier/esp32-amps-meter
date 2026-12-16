@@ -71,6 +71,8 @@ bool otaStarted = false;   // ArduinoOTA.begin() needs WiFi up, so it is called 
 
 void setup() {
   Serial.begin(115200);
+  Serial.setTxTimeoutMs(0);   // never block on serial: with no monitor draining the USB port, a
+                              // print would otherwise stall the loop (and the buzzer) for seconds
   delay(1500);
   Wire.begin(I2C_SDA, I2C_SCL);
   setenv("TZ", TZ_STRING, 1); tzset();
@@ -108,6 +110,7 @@ void handleLine(String line) {
   line.trim();
   if (!line.length()) return;
   if (line == "s") { printSettings(); return; }
+  if (line == "w") { leaveSettings(); needDraw = true; return; }   // test: save + back to grid from serial
   if (line == "p") { printLive = !printLive; Serial.println(printLive ? "live print on" : "live print off"); return; }
   if (line.startsWith("d ")) {
     // d <level> [ac] [n]

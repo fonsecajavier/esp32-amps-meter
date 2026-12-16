@@ -8,6 +8,7 @@
 #include <Fonts/FreeSansBold24pt7b.h>
 #include <Fonts/FreeSansBold18pt7b.h>
 #include <Fonts/FreeSans12pt7b.h>
+#include <Fonts/FreeSansBold12pt7b.h>
 #include <SPI.h>
 #include "History.h"
 #include "Settings.h"
@@ -106,10 +107,10 @@ public:
     canvas.fillScreen(C_BG);
     drawBar(st);
     // title: 18 pt bold in the accent colour with a rule under it
-    canvas.setFont(&FreeSansBold18pt7b); canvas.setTextSize(1); canvas.setTextColor(AC_COLOR[0]);
-    canvas.setCursor(10, BAR_H + 30); canvas.print("Settings");
+    canvas.setFont(&FreeSansBold12pt7b); canvas.setTextSize(1); canvas.setTextColor(AC_COLOR[0]);
+    canvas.setCursor(10, BAR_H + 26); canvas.print("Settings");
     canvas.setFont(nullptr);
-    canvas.drawFastHLine(10, BAR_H + 38, 300, C_FRAME);
+    canvas.drawFastHLine(10, BAR_H + 34, 300, C_FRAME);
     const char* labels[SET_ROWS] = { "Buzzer", "Unit", "Voltage", "Back" };
     canvas.setTextSize(2);
     for (int i = 0; i < SET_ROWS; i++) {
