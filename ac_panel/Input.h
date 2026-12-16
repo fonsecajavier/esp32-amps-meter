@@ -40,6 +40,18 @@ public:
   void blip() { if (buzzerOn) beep(1400, 90); }
   void update() { if (buzzEnd && millis() >= buzzEnd) { ledcWrite(BUZZER, 1023); buzzEnd = 0; } }
 
+  // Event sounds. Each has its own shape so it can be told apart by ear:
+  //   boot       3 rising notes
+  //   OTA start  3 quick beeps on one pitch
+  //   OTA done   short note, then a long higher one
+  //   OTA failed 2 long falling low notes
+  // These block (delay) on purpose: during an OTA upload loop() does not run, so the
+  // non-blocking beep()/update() pair above would never end the tone.
+  void bootSound()     { note(1047, 80); note(1319, 80); note(1568, 120); }
+  void otaStartSound() { note(1800, 50); note(1800, 50); note(1800, 50); }
+  void otaDoneSound()  { note(1568, 80); note(2093, 250); }
+  void otaFailSound()  { note(600, 200); note(400, 400); }
+
 private:
   uint8_t prev = 3; int acc = 0;
   int swLevel = HIGH, k0Level = HIGH; unsigned long swT = 0, k0T = 0;
@@ -51,4 +63,12 @@ private:
     return false;
   }
   void beep(int hz, int ms) { ledcChangeFrequency(BUZZER, hz, 10); ledcWrite(BUZZER, 1023 - 25); buzzEnd = millis() + ms; }
+  // One note of an event sound: play hz for ms, then 40 ms of silence so notes don't run together.
+  void note(int hz, int ms) {
+    if (!buzzerOn) return;
+    ledcChangeFrequency(BUZZER, hz, 10); ledcWrite(BUZZER, 1023 - 25);
+    delay(ms);
+    ledcWrite(BUZZER, 1023); buzzEnd = 0;
+    delay(40);
+  }
 };

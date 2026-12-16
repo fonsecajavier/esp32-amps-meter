@@ -90,6 +90,7 @@ void setup() {
   ui.begin(&settings);
   input.begin();
   input.setBuzzer(settings.buzzer);
+  input.bootSound();
   Serial.println();
   Serial.printf("=== ac_panel step 1: simulator + history ===\nclock start %lu (%s)\n",
                 (unsigned long)start, start ? "from DS3231" : "no RTC, epoch 0");
@@ -152,17 +153,18 @@ void updateStatus() {
     ArduinoOTA.setPassword(OTA_PASS);
     ArduinoOTA.setTimeout(5000);   // ms without data before an upload is abandoned (default 1000)
     // Upload progress on the TFT. A full-screen redraw takes ~40 ms, so only when the percent changes.
-    ArduinoOTA.onStart([]() { ui.drawOta("Updating firmware", 0); });
+    ArduinoOTA.onStart([]() { ui.drawOta("Updating firmware", 0); input.otaStartSound(); });
     ArduinoOTA.onProgress([](unsigned int done, unsigned int total) {
       static int shown = -1;
       int pct = total ? (int)((uint64_t)done * 100 / total) : 0;
       if (pct != shown) { shown = pct; ui.drawOta("Updating firmware", pct); }
     });
-    ArduinoOTA.onEnd([]() { ui.drawOta("Update done, restarting", 100); });
+    ArduinoOTA.onEnd([]() { ui.drawOta("Update done, restarting", 100); input.otaDoneSound(); });
     // Say on serial and on the TFT why an upload died (1 = begin, 2 = connect, 3 = receive, 4 = end; 0 = auth).
     ArduinoOTA.onError([](ota_error_t e) {
       Serial.printf("OTA error %u, rssi %d dBm\n", e, WiFi.RSSI());
       ui.drawOta("Update failed", -1);
+      input.otaFailSound();
       delay(3000);          // leave the message up, then the normal view comes back
       needDraw = true;
     });

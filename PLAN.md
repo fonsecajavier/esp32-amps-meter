@@ -304,6 +304,10 @@ room/<name>/ac/state           (assumed state, retained)
   no reboot, old firmware kept running, and the next upload succeeded. The "Update failed"
   screen was confirmed by eye on a second run (killed at 26%).
 - All parts for phases 1-5 are on hand; USB-C panel-mount extension and needle files on order.
+- Event sounds (2026-12-16, `ac_panel/Input.h`): boot = 3 rising notes; OTA start = 3 quick
+  beeps on one pitch; OTA done = short note + long higher note; OTA failed = 2 long falling
+  low notes. They follow the Buzzer setting. Serial-verified: boot, a WiFi upload
+  (`app0` -> `app1`) and a killed upload (`OTA error 4`, no reboot) all still work.
 - `pin_test` done: every header pin verified, TFT + encoder + KEY0 + MH-FMD buzzer, SHT41,
   DS3231 (NTP-synced over WiFi) and the SD reader (32 GB FAT32, append + read back) wired
   and working (pin map in docs/pin-test.md). All main-node peripherals except the clamps
