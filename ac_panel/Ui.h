@@ -105,11 +105,15 @@ public:
   void drawSettings(const Status& st, int cursor, bool editing) {
     canvas.fillScreen(C_BG);
     drawBar(st);
-    canvas.setTextSize(2); canvas.setTextColor(C_TEXT, C_BG);
-    canvas.setCursor(10, BAR_H + 10); canvas.print("Settings");
+    // title: 18 pt bold in the accent colour with a rule under it
+    canvas.setFont(&FreeSansBold18pt7b); canvas.setTextSize(1); canvas.setTextColor(AC_COLOR[0]);
+    canvas.setCursor(10, BAR_H + 30); canvas.print("Settings");
+    canvas.setFont(nullptr);
+    canvas.drawFastHLine(10, BAR_H + 38, 300, C_FRAME);
     const char* labels[SET_ROWS] = { "Buzzer", "Unit", "Voltage", "Back" };
+    canvas.setTextSize(2);
     for (int i = 0; i < SET_ROWS; i++) {
-      int y = BAR_H + 40 + i * 38;
+      int y = BAR_H + 54 + i * 38;
       if (i == cursor) { canvas.fillRect(6, y - 6, 308, 30, 0x1082); canvas.drawRect(6, y - 6, 308, 30, AC_COLOR[0]); }
       canvas.setTextColor(C_TEXT, i == cursor ? 0x1082 : C_BG);
       canvas.setCursor(16, y); canvas.print(labels[i]);
