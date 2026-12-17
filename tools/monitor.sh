@@ -5,6 +5,25 @@
 #   UART port (log only, never busy during uploads):  tools/monitor.sh uart  (/dev/cu.usbmodem5D280948621)
 PORT="${1:-$(arduino-cli board list 2>/dev/null | awk '/ESP32 Family Device/{print $1; exit}')}"
 [ -n "$PORT" ] || { echo "no ESP32 USB port found (arduino-cli board list)"; exit 1; }
+# Examples of what can be typed at the ac_panel simulator. Only on the USB port: the UART
+# port is log only, the sketch does not read commands from it.
+[ "$PORT" = "uart" ] || cat <<'EOF'
+ac_panel simulator commands (type a line, Enter):
+  2 850          AC 2 to 850 W now
+  2 850 r        AC 2 ramps to 850 W over 20 s
+  2 850 r 5      AC 2 ramps to 850 W over 5 s
+  3 sb           AC 3 to standby (5 W)
+  1 off          AC 1 off
+  all 600 r 10   all four ramp to 600 W over 10 s
+  all off        everything off
+  ?              current watts of the four ACs and the speed
+  speed 600      1 real second = 600 simulated (fills the long zoom levels fast)
+  speed 1        back to real time
+  d 1h 2 5       newest 5 buckets of the 1h level for AC 2 (levels: 1m 1h 4h 12h 24h 30d 360d)
+  p              toggle the once-per-second print of the live sample
+  s              print the settings
+
+EOF
 if [ "$PORT" = "uart" ]; then
   # The DevKitC-1's UART port is a WCH CH343 ("USB Single Serial"); macOS names it after its
   # serial number, so it keeps the same name on any USB socket.
