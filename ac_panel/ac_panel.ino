@@ -14,6 +14,7 @@
 //                    24h 30d 360d) for one AC (default 1)
 //   p                toggle the once-per-second print of the live sample
 //   s                print the settings
+//   h                print the command examples (the same list tools/monitor.sh shows at start)
 #include <Wire.h>
 #include <RTClib.h>
 #include <Adafruit_SHT4x.h>
@@ -94,12 +95,37 @@ void setup() {
   Serial.println();
   Serial.printf("=== ac_panel step 1: simulator + history ===\nclock start %lu (%s)\n",
                 (unsigned long)start, start ? "from DS3231" : "no RTC, epoch 0");
-  Serial.println("Commands: <1-4|all> <watts|off|sb> [r [s]] | speed <n> | ? | d <level> [ac] [n] | p | s");
+  Serial.println("Commands: <1-4|all> <watts|off|sb> [r [s]] | speed <n> | ? | d <level> [ac] [n] | p | s | h");
   printSettings();
 }
 
 void printSettings() {
   Serial.printf("settings: buzzer %s, unit %s, voltage %u V, off below %u W\n", settings.buzzer ? "on" : "off", settings.showAmps ? "amps" : "watts", settings.voltage, settings.offWatts);
+}
+
+// Command examples. Keep in step with the copy that tools/monitor.sh prints at start.
+// The list is longer than the USB port's 256-byte send buffer. setup() sets the send timeout
+// to 0 (never wait), which would drop everything past the first 256 bytes, so wait up to
+// 100 ms here. Safe: 'h' only arrives when a monitor is attached and reading.
+void printHelp() {
+  Serial.setTxTimeoutMs(100);
+  Serial.print(
+    "ac_panel simulator commands (type a line, Enter):\n"
+    "  2 850          AC 2 to 850 W now\n"
+    "  2 850 r        AC 2 ramps to 850 W over 20 s\n"
+    "  2 850 r 5      AC 2 ramps to 850 W over 5 s\n"
+    "  3 sb           AC 3 to standby (5 W)\n"
+    "  1 off          AC 1 off\n"
+    "  all 600 r 10   all four ramp to 600 W over 10 s\n"
+    "  all off        everything off\n"
+    "  ?              current watts of the four ACs and the speed\n"
+    "  speed 600      1 real second = 600 simulated (fills the long zoom levels fast)\n"
+    "  speed 1        back to real time\n"
+    "  d 1h 2 5       newest 5 buckets of the 1h level for AC 2 (levels: 1m 1h 4h 12h 24h 30d 360d)\n"
+    "  p              toggle the once-per-second print of the live sample\n"
+    "  s              print the settings\n"
+    "  h              show this list again\n");
+  Serial.setTxTimeoutMs(0);
 }
 
 int levelIndex(const String& name) {
@@ -111,6 +137,7 @@ void handleLine(String line) {
   line.trim();
   if (!line.length()) return;
   if (line == "s") { printSettings(); return; }
+  if (line == "h") { printHelp(); return; }
   if (line == "w") { leaveSettings(); needDraw = true; return; }   // test: save + back to grid from serial
   if (line == "p") { printLive = !printLive; Serial.println(printLive ? "live print on" : "live print off"); return; }
   if (line.startsWith("d ")) {
