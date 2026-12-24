@@ -163,11 +163,17 @@ void handleLine(String line) {
     int n = scan(found);
     // idle levels: the pull-ups live on the modules, so both HIGH = powered bus; LOW = no 3V3 or a short
     Serial.printf("SDA (GPIO%d) idle %d, SCL (GPIO%d) idle %d\n", I2C_SDA, digitalRead(I2C_SDA), I2C_SCL, digitalRead(I2C_SCL));
-    if (n == 0) {   // try the pins swapped, then put them back
-      Wire.end(); Wire.begin(I2C_SCL, I2C_SDA);
-      String sw = "I2C with SDA/SCL SWAPPED:"; int m = scan(sw);
+    if (n == 0) {   // try the neighbouring header pins (18, 8, 3, 46, 9 sit together), both orders
+      const int cand[] = { 18, 8, 3, 46, 9 };
+      bool hit = false;
+      for (int i = 0; i < 5 && !hit; i++) for (int j = 0; j < 5 && !hit; j++) {
+        if (i == j || (cand[i] == I2C_SDA && cand[j] == I2C_SCL)) continue;
+        Wire.end(); Wire.begin(cand[i], cand[j]);
+        String f = "I2C answers with SDA on GPIO" + String(cand[i]) + ", SCL on GPIO" + String(cand[j]) + ":";
+        if (scan(f)) { Serial.println(f + "  -> move the wires to 8 (SDA) and 9 (SCL)"); hit = true; }
+      }
       Wire.end(); Wire.begin(I2C_SDA, I2C_SCL);
-      Serial.println(m ? sw + "  -> the two wires are crossed" : "I2C: nothing answers, swapped either way");
+      if (!hit) Serial.println("I2C: nothing answers on 8/9 or any neighbouring pin pair: check the modules' VCC/GND and the SDA/SCL rows");
     } else Serial.println(found);
     return;
   }
