@@ -335,7 +335,7 @@ room/<name>/ac/state           (assumed state, retained)
   non-blocking (`setTxTimeoutMs(0)`): a print with no monitor attached used to stall the
   loop for seconds.
 - Clamp 1 calibrated against a Kill-A-Watt (fan at max, meters in series): raw 0.86 A vs
-  0.73 A reference → factor 0.869 with the RC filter in (0.847 without) saved per clamp (`cal <ac> <f>`, Settings). Repeat for
+  0.73 A reference → factor 0.869 with the RC filter in (0.847 without) saved per clamp (`cal <ac> <f>`, Settings `Cal` row; record in `docs/calibration.md`). Repeat for
   clamps 2-4 and again after the perfboard. Mains here measured 124-125 V.
 - Next: fill
   then clamps 2-4, then HA on the Pi.

@@ -338,7 +338,7 @@ void handleInput() {
       else if (setCursor == SET_UNIT) settings.showAmps = !settings.showAmps;
       else if (setCursor == SET_VOLTAGE || setCursor == SET_OFF) setEditing = !setEditing;
       else if (setCursor == SET_SOURCE) { settings.simulate = !settings.simulate; source = settings.simulate ? (PowerSource*)&sim : (PowerSource*)&clamps; }
-      else if (setCursor == SET_SD) { /* info row */ }
+      else if (setCursor == SET_SD || setCursor == SET_CAL) { /* info rows */ }
       else leaveSettings();
     }
     needDraw = true;

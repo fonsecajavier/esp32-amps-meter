@@ -46,7 +46,7 @@ static const uint16_t AC_COLOR[AC_COUNT] = { 0x2E8B /*green*/, 0x1C9F /*blue*/, 
 static const uint16_t AC_BAND[AC_COUNT]  = { 0x0220, 0x0109, 0x2080, 0x2008 };  // darker, for the min/max band
 
 // Settings view: which row the cursor is on, and whether the voltage is being edited.
-enum SettingRow { SET_BUZZER, SET_UNIT, SET_VOLTAGE, SET_OFF, SET_SOURCE, SET_SD, SET_BACK, SET_ROWS };   // SET_SD is an info row
+enum SettingRow { SET_BUZZER, SET_UNIT, SET_VOLTAGE, SET_OFF, SET_SOURCE, SET_CAL, SET_SD, SET_BACK, SET_ROWS };   // SET_CAL and SET_SD are info rows
 
 class Ui {
 public:
@@ -117,11 +117,11 @@ public:
     canvas.setCursor(10, BAR_H + 26); canvas.print("Settings");
     canvas.setFont(nullptr);
     canvas.drawFastHLine(10, BAR_H + 34, 300, C_FRAME);
-    const char* labels[SET_ROWS] = { "Buzzer", "Unit", "Voltage", "Off below", "Source", "SD card", "Back" };
+    const char* labels[SET_ROWS] = { "Buzzer", "Unit", "Voltage", "Off below", "Source", "Cal", "SD card", "Back" };
     canvas.setTextSize(2);
     for (int i = 0; i < SET_ROWS; i++) {
-      int y = BAR_H + 40 + i * 25;
-      if (i == cursor) { canvas.fillRect(6, y - 5, 308, 23, 0x1082); canvas.drawRect(6, y - 5, 308, 23, AC_COLOR[0]); }
+      int y = BAR_H + 36 + i * 23;
+      if (i == cursor) { canvas.fillRect(6, y - 4, 308, 22, 0x1082); canvas.drawRect(6, y - 4, 308, 22, AC_COLOR[0]); }
       canvas.setTextColor(C_TEXT, i == cursor ? 0x1082 : C_BG);
       canvas.setCursor(16, y); canvas.print(labels[i]);
       String v;
@@ -131,12 +131,13 @@ public:
       if (i == SET_VOLTAGE) v = (ed ? "< " : "") + String(cfg->voltage) + " V" + (ed ? " >" : "");
       if (i == SET_OFF)     v = (ed ? "< " : "") + String(cfg->offWatts) + " W" + (ed ? " >" : "");
       if (i == SET_SOURCE)  v = cfg->simulate ? "Simulator" : "Clamps";
+      if (i == SET_CAL)     v = String(cfg->cal[0], 2) + " " + String(cfg->cal[1], 2) + " " + String(cfg->cal[2], 2) + " " + String(cfg->cal[3], 2);   // clamps 1-4; set with `cal <ac> <f>` on serial
       if (i == SET_SD)      v = st.sd == SD_NONE ? "no card" : st.sd == SD_FAIL ? "FAILED" : String(st.sdUsedGB, 1) + "/" + String(st.sdTotalGB, 1) + " GB" + (st.sd == SD_SLOW ? " slow" : "");
       canvas.setTextColor(ed ? AC_COLOR[0] : C_TEXT, i == cursor ? 0x1082 : C_BG);
       canvas.setCursor(304 - v.length() * 12, y); canvas.print(v);
     }
     canvas.setTextSize(1); canvas.setTextColor(C_DIM, C_BG);
-    canvas.setCursor(10, 226); canvas.print(editing ? "turn: change   push: done" : "turn: move   push: change   KEY0: back");
+    canvas.setCursor(10, 228); canvas.print(editing ? "turn: change   push: done" : "turn: move   push: change   KEY0: back");
     flush();
   }
 
