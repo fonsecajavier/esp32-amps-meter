@@ -18,6 +18,7 @@
 //   sd               SD card status; sdtest: write-timing test; flush: write buffers now
 //   tail <sec|fine|mid|coarse> [n]   last n lines of a card file
 //   reboot           flush everything and restart
+//   i2c              scan the I2C bus (0x44 SHT41, 0x57/0x68 DS3231)
 #include <Wire.h>
 #include <RTClib.h>
 #include <Adafruit_SHT4x.h>
@@ -156,6 +157,12 @@ void handleLine(String line) {
   if (line == "s") { printSettings(); return; }
   if (line == "h") { printHelp(); return; }
   if (line == "sd") { store.printStatus(Serial); return; }
+  if (line == "i2c") {   // which devices answer: 0x44 SHT41, 0x57 DS3231's EEPROM, 0x68 DS3231
+    String found = "I2C:";
+    for (uint8_t a = 1; a < 127; a++) { Wire.beginTransmission(a); if (Wire.endTransmission() == 0) found += " 0x" + String(a, HEX); }
+    Serial.println(found.length() > 4 ? found : "I2C: nothing answers");
+    return;
+  }
   if (line == "sdtest") { store.test(Serial); return; }
   if (line == "flush") { store.flushAll(); Serial.println("flushed"); return; }
   if (line == "wipe") { store.wipe(Serial); return; }
