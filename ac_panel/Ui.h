@@ -46,7 +46,7 @@ static const uint16_t AC_COLOR[AC_COUNT] = { 0x2E8B /*green*/, 0x1C9F /*blue*/, 
 static const uint16_t AC_BAND[AC_COUNT]  = { 0x0220, 0x0109, 0x2080, 0x2008 };  // darker, for the min/max band
 
 // Settings view: which row the cursor is on, and whether the voltage is being edited.
-enum SettingRow { SET_BUZZER, SET_UNIT, SET_VOLTAGE, SET_OFF, SET_SD, SET_BACK, SET_ROWS };   // SET_SD is an info row
+enum SettingRow { SET_BUZZER, SET_UNIT, SET_VOLTAGE, SET_OFF, SET_SOURCE, SET_SD, SET_BACK, SET_ROWS };   // SET_SD is an info row
 
 class Ui {
 public:
@@ -117,11 +117,11 @@ public:
     canvas.setCursor(10, BAR_H + 26); canvas.print("Settings");
     canvas.setFont(nullptr);
     canvas.drawFastHLine(10, BAR_H + 34, 300, C_FRAME);
-    const char* labels[SET_ROWS] = { "Buzzer", "Unit", "Voltage", "Off below", "SD card", "Back" };
+    const char* labels[SET_ROWS] = { "Buzzer", "Unit", "Voltage", "Off below", "Source", "SD card", "Back" };
     canvas.setTextSize(2);
     for (int i = 0; i < SET_ROWS; i++) {
-      int y = BAR_H + 44 + i * 28;
-      if (i == cursor) { canvas.fillRect(6, y - 6, 308, 26, 0x1082); canvas.drawRect(6, y - 6, 308, 26, AC_COLOR[0]); }
+      int y = BAR_H + 40 + i * 25;
+      if (i == cursor) { canvas.fillRect(6, y - 5, 308, 23, 0x1082); canvas.drawRect(6, y - 5, 308, 23, AC_COLOR[0]); }
       canvas.setTextColor(C_TEXT, i == cursor ? 0x1082 : C_BG);
       canvas.setCursor(16, y); canvas.print(labels[i]);
       String v;
@@ -130,6 +130,7 @@ public:
       bool ed = editing && i == cursor;              // the row being edited shows < value >
       if (i == SET_VOLTAGE) v = (ed ? "< " : "") + String(cfg->voltage) + " V" + (ed ? " >" : "");
       if (i == SET_OFF)     v = (ed ? "< " : "") + String(cfg->offWatts) + " W" + (ed ? " >" : "");
+      if (i == SET_SOURCE)  v = cfg->simulate ? "Simulator" : "Clamps";
       if (i == SET_SD)      v = st.sd == SD_NONE ? "no card" : st.sd == SD_FAIL ? "FAILED" : String(st.sdUsedGB, 1) + "/" + String(st.sdTotalGB, 1) + " GB" + (st.sd == SD_SLOW ? " slow" : "");
       canvas.setTextColor(ed ? AC_COLOR[0] : C_TEXT, i == cursor ? 0x1082 : C_BG);
       canvas.setCursor(304 - v.length() * 12, y); canvas.print(v);

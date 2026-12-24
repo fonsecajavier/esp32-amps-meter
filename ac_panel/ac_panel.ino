@@ -19,6 +19,7 @@
 //   tail <sec|fine|mid|coarse> [n]   last n lines of a card file
 //   reboot           flush everything and restart
 //   i2c              scan the I2C bus (0x44 SHT41, 0x57/0x68 DS3231)
+//   src clamp|sim    switch the data source (also a Settings row); clamps: per-channel ADC status
 #include <Wire.h>
 #include <RTClib.h>
 #include <Adafruit_SHT4x.h>
@@ -43,6 +44,7 @@
 #define TZ_STRING "<-05>5"     // Colombia, UTC-5. The DS3231 holds UTC.
 #include "PowerSource.h"
 #include "SimSource.h"
+#include "ClampSource.h"
 #include "History.h"
 #include "Ui.h"
 #include "Input.h"
@@ -53,7 +55,8 @@
 #define I2C_SCL 9
 
 SimSource sim;
-PowerSource* source = &sim;     // swap for the real clamp reader later
+ClampSource clamps;
+PowerSource* source = &sim;     // &sim or &clamps, per the Source setting
 History history;
 Ui ui;
 RTC_DS3231 rtc;
@@ -93,6 +96,8 @@ void setup() {
   sim.begin(start);
   settings.load();
   sim.setVoltage(settings.voltage);
+  clamps.begin(); clamps.setEpoch(start);
+  source = settings.simulate ? (PowerSource*)&sim : (PowerSource*)&clamps;
   shtOk = sht4.begin(&Wire);
   if (shtOk) { sht4.setPrecision(SHT4X_HIGH_PRECISION); sht4.setHeater(SHT4X_NO_HEATER); }
 #if HAVE_WIFI
@@ -108,7 +113,7 @@ void setup() {
   // Simulator only: its clock may have run ahead of real time (speed), so continue from the
   // card's newest line rather than jump back behind data already stored. The real clamp
   // reader always uses the RTC.
-  if (history.lastTime() + 1 > start) { start = history.lastTime() + 1; sim.begin(start); }
+  if (settings.simulate && history.lastTime() + 1 > start) { start = history.lastTime() + 1; sim.begin(start); }
   Serial.println();
   Serial.printf("=== ac_panel ===\nrtc %s, time %lu, lost-power flag %d; clock start %lu (card newest %lu)\n",
                 rtcFound ? "found" : "MISSING", (unsigned long)rtcTime, rtcLost, (unsigned long)start, (unsigned long)history.lastTime());
@@ -117,7 +122,7 @@ void setup() {
 }
 
 void printSettings() {
-  Serial.printf("settings: buzzer %s, unit %s, voltage %u V, off below %u W\n", settings.buzzer ? "on" : "off", settings.showAmps ? "amps" : "watts", settings.voltage, settings.offWatts);
+  Serial.printf("settings: buzzer %s, unit %s, voltage %u V, off below %u W, source %s\n", settings.buzzer ? "on" : "off", settings.showAmps ? "amps" : "watts", settings.voltage, settings.offWatts, settings.simulate ? "simulator" : "clamps");
 }
 
 // Command examples. Keep in step with the copy that tools/monitor.sh prints at start.
@@ -149,6 +154,7 @@ void printHelp() {
     "  reboot         flush everything and restart\n"
     "  reset          restart WITHOUT flushing (simulates a power cut)\n"
     "  i2c            scan the I2C bus (expect 0x44 SHT41, 0x57 + 0x68 DS3231)\n"
+    "  src clamp      read the real clamps (src sim = back to the simulator); clamps = ADC status per channel\n"
     "  h              show this list again\n");
   Serial.setTxTimeoutMs(0);
 }
@@ -164,6 +170,12 @@ void handleLine(String line) {
   if (line == "s") { printSettings(); return; }
   if (line == "h") { printHelp(); return; }
   if (line == "sd") { store.printStatus(Serial); return; }
+  if (line == "clamps") { clamps.printStatus(Serial); return; }
+  if (line == "src sim" || line == "src clamp") {
+    settings.simulate = line == "src sim"; settings.save();
+    source = settings.simulate ? (PowerSource*)&sim : (PowerSource*)&clamps;
+    Serial.println(settings.simulate ? "source: simulator" : "source: clamps"); return;
+  }
   if (line == "i2c") {   // which devices answer: 0x44 SHT41, 0x57 DS3231's EEPROM, 0x68 DS3231
     auto scan = [](String& found) { int n = 0; for (uint8_t a = 1; a < 127; a++) { Wire.beginTransmission(a); if (Wire.endTransmission() == 0) { found += " 0x" + String(a, HEX); n++; } } return n; };
     String found = "I2C:";
@@ -229,6 +241,8 @@ void updateStatus() {
   if (rtcOk) {
     time_t now = rtc.now().unixtime(); struct tm lt; localtime_r(&now, &lt);
     char b[16]; strftime(b, sizeof b, "%H:%M:%S", &lt); status.clock = b;
+    static unsigned long tSync = 0;
+    if (millis() - tSync >= 60000) { tSync = millis(); clamps.setEpoch((uint32_t)now); }   // keep the clamp samples on RTC time
   }
   if (shtOk && millis() - tClim >= 5000) {
     tClim = millis();
@@ -313,6 +327,7 @@ void handleInput() {
       if (setCursor == SET_BUZZER) { settings.buzzer = !settings.buzzer; input.setBuzzer(settings.buzzer); }
       else if (setCursor == SET_UNIT) settings.showAmps = !settings.showAmps;
       else if (setCursor == SET_VOLTAGE || setCursor == SET_OFF) setEditing = !setEditing;
+      else if (setCursor == SET_SOURCE) { settings.simulate = !settings.simulate; source = settings.simulate ? (PowerSource*)&sim : (PowerSource*)&clamps; }
       else if (setCursor == SET_SD) { /* info row */ }
       else leaveSettings();
     }
@@ -344,12 +359,12 @@ void loop() {
   while (source->read(s)) {
     history.add(s); fresh = true;
     store.onSample(s, status.tempC, status.rh);
-    if (printLive && sim.getSpeed() == 1)
+    if (printLive && (!settings.simulate || sim.getSpeed() == 1))
       Serial.printf("%lu  %s %s  %s %s  %s %s  %s %s\n", (unsigned long)s.t,
                     AC_NAMES[0], fmtW(s.a[0] * settings.voltage).c_str(), AC_NAMES[1], fmtW(s.a[1] * settings.voltage).c_str(),
                     AC_NAMES[2], fmtW(s.a[2] * settings.voltage).c_str(), AC_NAMES[3], fmtW(s.a[3] * settings.voltage).c_str());
   }
-  store.loop(sim.now());
+  store.loop(settings.simulate ? sim.now() : (rtcOk ? (uint32_t)time(nullptr) : history.lastTime()));
   status.sd = store.state; status.sdUsedGB = store.usedBytes / 1e9; status.sdTotalGB = store.totalBytes / 1e9;
   if (store.chirpPending) { store.chirpPending = false; input.sdFailSound(); needDraw = true; }
   // Redraw on input right away, otherwise at most ~4 times a second on new data.

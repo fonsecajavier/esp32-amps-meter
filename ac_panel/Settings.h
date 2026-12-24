@@ -8,6 +8,7 @@ struct Settings {
   bool showAmps = false;     // false = watts (amps x voltage), true = amps
   uint16_t voltage = 220;    // baseline mains voltage used to turn clamp amps into watts
   uint16_t offWatts = 10;    // at or below this many watts an AC counts as off (standby ~5 W)
+  bool simulate = true;      // true = simulator (serial commands), false = the real clamps
 
   void load() {
     Preferences p; p.begin("panel", true);
@@ -15,6 +16,7 @@ struct Settings {
     showAmps = p.getBool("amps", false);
     voltage = p.getUShort("volt", 220);
     offWatts = p.getUShort("offw", 10);
+    simulate = p.getBool("sim", true);
     p.end();
   }
   void save() const {
@@ -23,6 +25,7 @@ struct Settings {
     p.putBool("amps", showAmps);
     p.putUShort("volt", voltage);
     p.putUShort("offw", offWatts);
+    p.putBool("sim", simulate);
     p.end();
   }
 };

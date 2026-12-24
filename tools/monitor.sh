@@ -31,6 +31,7 @@ ac_panel simulator commands (type a line, Enter):
   reboot         flush everything and restart
   reset          restart WITHOUT flushing (simulates a power cut)
   i2c            scan the I2C bus (expect 0x44 SHT41, 0x57 + 0x68 DS3231)
+  src clamp      read the real clamps (src sim = back to the simulator); clamps = ADC status per channel
   h              show this list again
 
 EOF

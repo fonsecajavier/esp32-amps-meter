@@ -1,0 +1,84 @@
+// The real thing: four SCT-013-030 clamps on ADC1 pins, each biased to the 1.65 V mid-rail
+// (docs/clamp-circuit.md). A task on core 0 samples the four pins round-robin without
+// pause; once a second it publishes RMS amps per channel, which read() hands to the panel.
+//
+// RMS in one pass: with sum and sum-of-squares of the raw millivolts, the AC part is the
+// variance (E[x²] − E[x]²), so the mid-rail offset needs no second pass.
+// A channel whose mean sits far from the mid-rail has no jack or no clamp: it reports 0 A.
+#pragma once
+#include "PowerSource.h"
+#include <freertos/FreeRTOS.h>
+#include <freertos/task.h>
+
+static const int CLAMP_PINS[AC_COUNT] = { 4, 5, 6, 7 };   // ADC1 only: ADC2 dies when WiFi is on
+#define CLAMP_AMPS_PER_VOLT 30.0f     // SCT-013-030: 1 V RMS at 30 A
+#define NOISE_RMS_AMPS      0.16f     // no-load reading on the breadboard; subtracted in quadrature
+#define NOISE_FLOOR_AMPS    0.08f     // below this, report 0
+#define MIDRAIL_MIN_MV      1200      // channel mean outside this band = not connected
+#define MIDRAIL_MAX_MV      2100
+
+class ClampSource : public PowerSource {
+public:
+  void begin() {
+    analogReadResolution(12);
+    for (int i = 0; i < AC_COUNT; i++) analogSetPinAttenuation(CLAMP_PINS[i], ADC_11db);   // 0..~3.1 V
+    for (int i = 0; i < AC_COUNT; i++) pinMode(CLAMP_PINS[i], INPUT);                      // no pull-up: it would shift the mid-rail
+    xTaskCreatePinnedToCore(taskEntry, "clamps", 4096, this, 1, nullptr, 0);
+  }
+
+  // The time stamped on the samples. Set from the RTC; advances by itself in between.
+  void setEpoch(uint32_t epoch) { baseEpoch = epoch; baseMs = millis(); }
+
+  bool read(Sample& out) override {
+    if (!ready) return false;
+    ready = false;
+    out.t = baseEpoch + (millis() - baseMs) / 1000;
+    for (int i = 0; i < AC_COUNT; i++) out.a[i] = amps[i];
+    return true;
+  }
+
+  // Diagnostics for the serial 'clamps' command: last window's mean (mV), rms (mV), samples.
+  void printStatus(Print& p) {
+    for (int i = 0; i < AC_COUNT; i++)
+      p.printf("AC%d GPIO%d: mean %4.0f mV %s, ac rms %5.1f mV, %5lu samples/s -> %s A\n", i + 1, CLAMP_PINS[i],
+               meanMv[i], connected[i] ? "(biased ok)" : "(NOT connected)", rmsMv[i], (unsigned long)count[i], fmtW(amps[i]).c_str());
+  }
+
+private:
+  volatile bool ready = false;
+  float amps[AC_COUNT] = {0}, meanMv[AC_COUNT] = {0}, rmsMv[AC_COUNT] = {0};
+  uint32_t count[AC_COUNT] = {0};
+  bool connected[AC_COUNT] = {false};
+  uint32_t baseEpoch = 0; unsigned long baseMs = 0;
+
+  static void taskEntry(void* self) { ((ClampSource*)self)->run(); }
+
+  void run() {
+    double sum[AC_COUNT], sumsq[AC_COUNT]; uint32_t n[AC_COUNT];
+    for (int i = 0; i < AC_COUNT; i++) { sum[i] = sumsq[i] = 0; n[i] = 0; }
+    unsigned long windowStart = millis();
+    while (true) {
+      for (int i = 0; i < AC_COUNT; i++) {
+        float v = analogReadMilliVolts(CLAMP_PINS[i]);
+        sum[i] += v; sumsq[i] += v * v; n[i]++;
+      }
+      if (millis() - windowStart >= 1000) {
+        windowStart += 1000;
+        for (int i = 0; i < AC_COUNT; i++) {
+          double mean = n[i] ? sum[i] / n[i] : 0;
+          double var = n[i] ? sumsq[i] / n[i] - mean * mean : 0;
+          float rms = var > 0 ? sqrt(var) : 0;                       // mV RMS of the AC part
+          meanMv[i] = mean; rmsMv[i] = rms; count[i] = n[i];
+          connected[i] = mean > MIDRAIL_MIN_MV && mean < MIDRAIL_MAX_MV;
+          float a = rms / 1000.0f * CLAMP_AMPS_PER_VOLT;
+          a = a > NOISE_RMS_AMPS ? sqrtf(a * a - NOISE_RMS_AMPS * NOISE_RMS_AMPS) : 0;
+          if (a < NOISE_FLOOR_AMPS || !connected[i]) a = 0;
+          amps[i] = a;
+          sum[i] = sumsq[i] = 0; n[i] = 0;
+        }
+        ready = true;
+        taskYIELD();
+      }
+    }
+  }
+};
