@@ -74,7 +74,13 @@ Local logging (SD card), revised 2026-12-24 (supersedes the per-second-only desi
   cluster count can take seconds), never when the menu opens.
 - Budget: ~0.5 GB/year, ~2,000 writes/day; decades on a 32 GB high-endurance card. Wear is
   governed by write count (small rollup writes) and power-loss safety, not bytes.
-- Deferred to the perfboard phase: hold-up (Schottky + ~10,000 µF + VBUS divider on GPIO2).
+- Deferred to the perfboard phase, simplified 2026-12-24: hold-up = ~10,000 µF / 6.3 V (or
+  2x 4,700 µF, 105 °C) across the 5 V bus and GND, fed from the DevKit's 5V pin, which sits
+  after the DevKit's own USB diode and before its regulator, so no extra diode and no J_PWR
+  (the pigtail stays in the DevKit's USB port); plus a 10k/10k divider from the 5 V bus to
+  GPIO2. ~30 ms after the supply collapses (C·ΔV/I at ~300 mA): the firmware watches GPIO2
+  at 100 Hz, below ~4.6 V it stops WiFi TX, flushes both buffers (10-20 ms) and halts.
+  Inrush ~2 A at plug-in, fine for USB supplies.
 
 ### Room nodes — ESP32-C3 (x4), one per minisplit room
 
@@ -114,9 +120,9 @@ Everything that crosses the wall of the box, so no cable glands are needed:
 | TFT + encoder + KEY0 | Estardyn module on the inside of the clear lid, screen facing out (`docs/img/05-lid-and-box.png`) | ~7 mm hole for the encoder shaft; 4x 3 mm (or 2.5 mm) holes at the module corners; optional pen hole over KEY0 | Nylon screw standoffs from the kit (flat-head screw outside, standoff inside), length = encoder body height (measure; the kit's 5-15 mm sizes plus a washer let you match it) so the shaft passes through the lid and its nut holds the module. Nylon rather than snap-in here: a thin hex column and a small screw head are far less visible through the clear lid than 10 mm tape squares. No display cutout. WS2812B status LEDs also show through the lid. |
 
 Perfboard placement proposal: `docs/img/07-perfboard.png` (7 x 9 cm: DevKit socket on two
-1x22 female headers, 3V3/GND buses, an optional 5 V in terminal with room reserved for
-the hold-up parts (not used: the USB-C pigtail plugs straight into the DevKit's USB port,
-carrying power, uploads and the serial console through the panel), clamp front end with four KF128 2.54 mm screw terminals for the jack leads (one end soldered to the lugs, twisted pair, tinned end screwed in), and female
+1x22 female headers, 3V3/GND buses, room reserved for the hold-up capacitor and
+divider (the USB-C pigtail plugs straight into the DevKit's USB port, carrying power,
+uploads and the serial console through the panel; the 5 V bus is fed from the DevKit's 5V pin), clamp front end with four KF128 2.54 mm screw terminals for the jack leads (one end soldered to the lugs, twisted pair, tinned end screwed in), and female
 headers for the SHT41, DS3231, SD reader, buzzer and the TFT ribbon; the modules
 themselves sit on standoffs in the box). Each clamp channel has a 1 kΩ + 100 nF low-pass
 (tip → 1k → GPIO, cap to GND; added 2026-12-24 after the breadboard test halved the idle
