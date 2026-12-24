@@ -51,6 +51,7 @@ public:
   void otaStartSound() { note(1800, 50); note(1800, 50); note(1800, 50); }
   void otaDoneSound()  { note(1568, 80); note(2093, 250); }
   void otaFailSound()  { note(600, 200); note(400, 400); }
+  void sdFailSound()   { note(500, 150); }     // once, when the card drops out
 
 private:
   uint8_t prev = 3; int acc = 0;

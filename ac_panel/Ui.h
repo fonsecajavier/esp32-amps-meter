@@ -12,6 +12,7 @@
 #include <SPI.h>
 #include "History.h"
 #include "Settings.h"
+#include "Store.h"
 #include <time.h>
 
 // What the top bar shows. Filled in by the sketch each second.
@@ -20,7 +21,10 @@ struct Status {
   float tempC = NAN, rh = NAN;
   bool wifi = false;     // connected?
   int rssi = 0;          // dBm when connected
+  SdState sd = SD_NONE;  // card state for the bar and the Settings row
+  float sdUsedGB = 0, sdTotalGB = 0;
 };
+#define C_WARN 0xFD20          // amber
 #define BAR_H 16
 
 #define TFT_SCK   12
@@ -42,7 +46,7 @@ static const uint16_t AC_COLOR[AC_COUNT] = { 0x2E8B /*green*/, 0x1C9F /*blue*/, 
 static const uint16_t AC_BAND[AC_COUNT]  = { 0x0220, 0x0109, 0x2080, 0x2008 };  // darker, for the min/max band
 
 // Settings view: which row the cursor is on, and whether the voltage is being edited.
-enum SettingRow { SET_BUZZER, SET_UNIT, SET_VOLTAGE, SET_OFF, SET_BACK, SET_ROWS };
+enum SettingRow { SET_BUZZER, SET_UNIT, SET_VOLTAGE, SET_OFF, SET_SD, SET_BACK, SET_ROWS };   // SET_SD is an info row
 
 class Ui {
 public:
@@ -113,11 +117,11 @@ public:
     canvas.setCursor(10, BAR_H + 26); canvas.print("Settings");
     canvas.setFont(nullptr);
     canvas.drawFastHLine(10, BAR_H + 34, 300, C_FRAME);
-    const char* labels[SET_ROWS] = { "Buzzer", "Unit", "Voltage", "Off below", "Back" };
+    const char* labels[SET_ROWS] = { "Buzzer", "Unit", "Voltage", "Off below", "SD card", "Back" };
     canvas.setTextSize(2);
     for (int i = 0; i < SET_ROWS; i++) {
-      int y = BAR_H + 48 + i * 32;
-      if (i == cursor) { canvas.fillRect(6, y - 6, 308, 30, 0x1082); canvas.drawRect(6, y - 6, 308, 30, AC_COLOR[0]); }
+      int y = BAR_H + 44 + i * 28;
+      if (i == cursor) { canvas.fillRect(6, y - 6, 308, 26, 0x1082); canvas.drawRect(6, y - 6, 308, 26, AC_COLOR[0]); }
       canvas.setTextColor(C_TEXT, i == cursor ? 0x1082 : C_BG);
       canvas.setCursor(16, y); canvas.print(labels[i]);
       String v;
@@ -126,6 +130,7 @@ public:
       bool ed = editing && i == cursor;              // the row being edited shows < value >
       if (i == SET_VOLTAGE) v = (ed ? "< " : "") + String(cfg->voltage) + " V" + (ed ? " >" : "");
       if (i == SET_OFF)     v = (ed ? "< " : "") + String(cfg->offWatts) + " W" + (ed ? " >" : "");
+      if (i == SET_SD)      v = st.sd == SD_NONE ? "no card" : st.sd == SD_FAIL ? "FAILED" : String(st.sdUsedGB, 1) + "/" + String(st.sdTotalGB, 1) + " GB" + (st.sd == SD_SLOW ? " slow" : "");
       canvas.setTextColor(ed ? AC_COLOR[0] : C_TEXT, i == cursor ? 0x1082 : C_BG);
       canvas.setCursor(304 - v.length() * 12, y); canvas.print(v);
     }
@@ -184,6 +189,9 @@ private:
     canvas.setCursor(4, 4); canvas.print(st.clock.length() ? st.clock : "--:--:--");
     String clim = isnan(st.tempC) ? "-- C  -- %" : String(st.tempC, 1) + " C  " + String((int)(st.rh + 0.5f)) + " %";
     canvas.setCursor(160 - clim.length() * 3, 4); canvas.print(clim);
+    // SD card: silent when fine; "SD slow" in amber; "SD" in red when missing or failed
+    if (st.sd == SD_SLOW) { canvas.setTextColor(C_WARN, 0x1082); canvas.setCursor(224, 4); canvas.print("SD slow"); }
+    else if (st.sd == SD_FAIL || st.sd == SD_NONE) { canvas.fillRoundRect(236, 2, 20, 12, 2, C_OFF); canvas.setTextColor(C_OFF_TXT, C_OFF); canvas.setCursor(240, 4); canvas.print("SD"); }
     // WiFi: 4 signal bars by RSSI, then the dBm; grey "no wifi" when disconnected
     if (!st.wifi) { canvas.setTextColor(C_DIM, 0x1082); canvas.setCursor(320 - 4 - 7 * 6, 4); canvas.print("no wifi"); return; }
     int bars = st.rssi > -55 ? 4 : st.rssi > -65 ? 3 : st.rssi > -75 ? 2 : 1;

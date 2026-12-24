@@ -15,6 +15,9 @@
 //   p                toggle the once-per-second print of the live sample
 //   s                print the settings
 //   h                print the command examples (the same list tools/monitor.sh shows at start)
+//   sd               SD card status; sdtest: write-timing test; flush: write buffers now
+//   tail <sec|fine|mid|coarse> [n]   last n lines of a card file
+//   reboot           flush everything and restart
 #include <Wire.h>
 #include <RTClib.h>
 #include <Adafruit_SHT4x.h>
@@ -43,6 +46,7 @@
 #include "Ui.h"
 #include "Input.h"
 #include "Settings.h"
+#include "Store.h"
 
 #define I2C_SDA 8
 #define I2C_SCL 9
@@ -58,6 +62,7 @@ bool shtOk = false;
 Status status;
 Input input;
 Settings settings;
+Store store;
 bool printLive = false;
 
 // UI state: grid with a highlighted frame, or one AC expanded.
@@ -77,8 +82,13 @@ void setup() {
   delay(1500);
   Wire.begin(I2C_SDA, I2C_SCL);
   setenv("TZ", TZ_STRING, 1); tzset();
-  rtcOk = rtc.begin(&Wire) && !rtc.lostPower();
-  uint32_t start = rtcOk ? rtc.now().unixtime() : 0;
+  // Trust the RTC when its time is plausible (after 2023), not on its lost-power flag alone:
+  // the flag has been seen set with a valid time after an NTP adjust.
+  bool rtcFound = rtc.begin(&Wire);
+  uint32_t rtcTime = rtcFound ? rtc.now().unixtime() : 0;
+  bool rtcLost = rtcFound && rtc.lostPower();
+  rtcOk = rtcFound && rtcTime > 1700000000;
+  uint32_t start = rtcOk ? rtcTime : 0;
   sim.begin(start);
   settings.load();
   sim.setVoltage(settings.voltage);
@@ -92,9 +102,15 @@ void setup() {
   input.begin();
   input.setBuzzer(settings.buzzer);
   input.bootSound();
+  history.setOnClose([](int L, uint32_t t0, const Bucket* b) { store.onBucketClosed(L, t0, b); });
+  store.begin(&history, rtcOk, start);
+  // Simulator only: its clock may have run ahead of real time (speed), so continue from the
+  // card's newest line rather than jump back behind data already stored. The real clamp
+  // reader always uses the RTC.
+  if (history.lastTime() + 1 > start) { start = history.lastTime() + 1; sim.begin(start); }
   Serial.println();
-  Serial.printf("=== ac_panel step 1: simulator + history ===\nclock start %lu (%s)\n",
-                (unsigned long)start, start ? "from DS3231" : "no RTC, epoch 0");
+  Serial.printf("=== ac_panel ===\nrtc %s, time %lu, lost-power flag %d; clock start %lu (card newest %lu)\n",
+                rtcFound ? "found" : "MISSING", (unsigned long)rtcTime, rtcLost, (unsigned long)start, (unsigned long)history.lastTime());
   Serial.println("Commands: <1-4|all> <watts|off|sb> [r [s]] | speed <n> | ? | d <level> [ac] [n] | p | s | h");
   printSettings();
 }
@@ -124,6 +140,7 @@ void printHelp() {
     "  d 1h 2 5       newest 5 buckets of the 1h level for AC 2 (levels: 1m 1h 4h 12h 24h 30d 360d)\n"
     "  p              toggle the once-per-second print of the live sample\n"
     "  s              print the settings\n"
+    "  sd / sdtest / flush / tail fine 5 / reboot   SD card status, write test, flush, file tail, restart\n"
     "  h              show this list again\n");
   Serial.setTxTimeoutMs(0);
 }
@@ -138,6 +155,19 @@ void handleLine(String line) {
   if (!line.length()) return;
   if (line == "s") { printSettings(); return; }
   if (line == "h") { printHelp(); return; }
+  if (line == "sd") { store.printStatus(Serial); return; }
+  if (line == "sdtest") { store.test(Serial); return; }
+  if (line == "flush") { store.flushAll(); Serial.println("flushed"); return; }
+  if (line == "wipe") { store.wipe(Serial); return; }
+  if (line == "reset") { Serial.println("restarting WITHOUT flushing (power-cut test)"); delay(100); ESP.restart(); }
+  if (line == "reboot") { store.flushAll(); Serial.println("flushed, restarting"); delay(200); ESP.restart(); }
+  if (line.startsWith("tail ")) {
+    int sp = line.indexOf(' ', 5);
+    String which = sp < 0 ? line.substring(5) : line.substring(5, sp);
+    int n = sp < 0 ? 10 : line.substring(sp + 1).toInt();
+    store.tail(Serial, which, n ? n : 10, sim.now());
+    return;
+  }
   if (line == "w") { leaveSettings(); needDraw = true; return; }   // test: save + back to grid from serial
   if (line == "p") { printLive = !printLive; Serial.println(printLive ? "live print on" : "live print off"); return; }
   if (line.startsWith("d ")) {
@@ -174,13 +204,28 @@ void updateStatus() {
   }
   status.wifi = WiFi.status() == WL_CONNECTED;
   status.rssi = status.wifi ? WiFi.RSSI() : 0;
+#if HAVE_WIFI
+  // NTP: once per boot, write the network time into the DS3231 (and adopt it if the RTC was not trusted).
+  static bool ntpAsked = false, ntpDone = false;
+  if (status.wifi && !ntpAsked) { configTzTime(TZ_STRING, "pool.ntp.org", "time.google.com"); ntpAsked = true; }
+  if (ntpAsked && !ntpDone) {
+    time_t now = time(nullptr);
+    if (now > 1700000000) {
+      ntpDone = true;
+      if (rtc.begin(&Wire)) { rtc.adjust(DateTime((uint32_t)now)); }
+      Serial.printf("RTC set from NTP: %lu\n", (unsigned long)now);
+      rtcOk = true;
+      if (sim.now() < 1700000000) sim.begin((uint32_t)now);   // the clock was garbage: adopt the real time
+    }
+  }
+#endif
 #if HAVE_OTA
   if (status.wifi && !otaStarted) {
     ArduinoOTA.setHostname(OTA_HOSTNAME);
     ArduinoOTA.setPassword(OTA_PASS);
     ArduinoOTA.setTimeout(5000);   // ms without data before an upload is abandoned (default 1000)
     // Upload progress on the TFT. A full-screen redraw takes ~40 ms, so only when the percent changes.
-    ArduinoOTA.onStart([]() { ui.drawOta("Updating firmware", 0); input.otaStartSound(); });
+    ArduinoOTA.onStart([]() { store.flushAll(); ui.drawOta("Updating firmware", 0); input.otaStartSound(); });
     ArduinoOTA.onProgress([](unsigned int done, unsigned int total) {
       static int shown = -1;
       int pct = total ? (int)((uint64_t)done * 100 / total) : 0;
@@ -235,6 +280,7 @@ void handleInput() {
       if (setCursor == SET_BUZZER) { settings.buzzer = !settings.buzzer; input.setBuzzer(settings.buzzer); }
       else if (setCursor == SET_UNIT) settings.showAmps = !settings.showAmps;
       else if (setCursor == SET_VOLTAGE || setCursor == SET_OFF) setEditing = !setEditing;
+      else if (setCursor == SET_SD) { /* info row */ }
       else leaveSettings();
     }
     needDraw = true;
@@ -264,11 +310,15 @@ void loop() {
   bool fresh = false;
   while (source->read(s)) {
     history.add(s); fresh = true;
+    store.onSample(s, status.tempC, status.rh);
     if (printLive && sim.getSpeed() == 1)
       Serial.printf("%lu  %s %s  %s %s  %s %s  %s %s\n", (unsigned long)s.t,
                     AC_NAMES[0], fmtW(s.a[0] * settings.voltage).c_str(), AC_NAMES[1], fmtW(s.a[1] * settings.voltage).c_str(),
                     AC_NAMES[2], fmtW(s.a[2] * settings.voltage).c_str(), AC_NAMES[3], fmtW(s.a[3] * settings.voltage).c_str());
   }
+  store.loop(sim.now());
+  status.sd = store.state; status.sdUsedGB = store.usedBytes / 1e9; status.sdTotalGB = store.totalBytes / 1e9;
+  if (store.chirpPending) { store.chirpPending = false; input.sdFailSound(); needDraw = true; }
   // Redraw on input right away, otherwise at most ~4 times a second on new data.
   static unsigned long lastDraw = 0;
   if (needDraw || (fresh && millis() - lastDraw >= 250)) {
