@@ -59,7 +59,7 @@ private:
     unsigned long windowStart = millis();
     while (true) {
       for (int i = 0; i < AC_COUNT; i++) {
-        float v = analogReadMilliVolts(CLAMP_PINS[i]);
+        float v = analogReadMilliVolts(CLAMP_PINS[i]);    // (reading twice per switch was tried: no change)
         sum[i] += v; sumsq[i] += v * v; n[i]++;
       }
       if (millis() - windowStart >= 1000) {
