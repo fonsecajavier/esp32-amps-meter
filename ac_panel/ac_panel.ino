@@ -187,7 +187,11 @@ void handleLine(String line) {
   }
   if (line == "sdtest") { store.test(Serial); return; }
   if (line == "flush") { store.flushAll(); Serial.println("flushed"); return; }
-  if (line == "wipe") { store.wipe(Serial); return; }
+  if (line == "wipe") {   // test data gone; the simulator clock goes back to the real time too
+    store.wipe(Serial);
+    if (rtcOk) { sim.begin(rtc.now().unixtime()); Serial.println("simulator clock reset to the RTC"); }
+    return;
+  }
   if (line == "reset") { Serial.println("restarting WITHOUT flushing (power-cut test)"); delay(100); ESP.restart(); }
   if (line == "reboot") { store.flushAll(); Serial.println("flushed, restarting"); delay(200); ESP.restart(); }
   if (line.startsWith("tail ")) {

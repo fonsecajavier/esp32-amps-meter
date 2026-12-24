@@ -114,7 +114,7 @@ public:
 
   // Test helper: delete everything the panel wrote (seconds/ and rollup/).
   void wipe(Print& out) {
-    flushAll();
+    secBuf = ""; for (int t = 0; t < 3; t++) rollBuf[t] = "";   // drop, don't flush: nothing of the old data survives
     int n = rmTree("/seconds") + rmTree("/rollup");
     SD.mkdir("/seconds"); SD.mkdir("/rollup");
     secFile = ""; for (int t = 0; t < 3; t++) rollFile[t] = "";
