@@ -13,7 +13,7 @@ GROUP = lambda net: ("3V3" if net == "3V3" else "GND" if net.startswith("GND") e
                      "midrail" if net == "mid-rail" else "clamps" if net.startswith("clamp") else "i2c" if net in ("SDA", "SCL") else
                      "sd" if net.startswith("SD") else "buzzer" if net == "buzzer" else
                      "tftdisp" if net in ("TFT VDD", "TFT GND", "TFT SCL", "TFT SDA", "TFT CS", "TFT DC", "TFT RES", "TFT BLK") else "tftenc")
-wires = [{"n": i, "net": net, "a": a, "ha": list(ha), "b": b, "hb": list(hb), "c": c, "g": GROUP(net)}
+wires = [{"n": i, "net": net, "a": a, "ha": list(ha), "b": b, "hb": list(hb), "c": c, "g": GROUP(net), "kind": ns["KIND"][i]}
          for i, (net, a, ha, b, hb, c) in enumerate(ns["W"], 1)]
 buses = [{"name": n, "a": list(a), "b": list(b), "c": c, "g": "3V3" if "3V3" in n else "GND" if "GND" in n else "midrail" if "mid" in n else "5V"} for n, a, b, c in ns["BUSES"]]
 dk = {k: list(v) for k, v in ns["DK"].items() if ":" in k}
@@ -76,7 +76,7 @@ td.m { font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:n
   </div>
   <div class="main">
     <div class="boardwrap"><svg id="board" xmlns="http://www.w3.org/2000/svg"></svg></div>
-    <div class="card"><h2>Wires in the groups shown</h2><div class="tablewrap"><table><thead><tr><th>#</th><th>Net</th><th>From</th><th>at (col,row)</th><th>To</th><th>at (col,row)</th><th>Done</th></tr></thead><tbody id="rows"></tbody></table></div></div>
+    <div class="card"><h2>Wires in the groups shown</h2><div class="tablewrap"><table><thead><tr><th>#</th><th>Net</th><th>From</th><th>at (col,row)</th><th>To</th><th>at (col,row)</th><th>Wire</th><th>Done</th></tr></thead><tbody id="rows"></tbody></table></div></div>
   </div>
 </div>
 <div class="tip" id="tip" hidden></div>
@@ -123,7 +123,7 @@ function draw() {
     g.addEventListener("click", toggle); g.addEventListener("keydown", e => { if (e.key === "Enter" || e.key === " ") { e.preventDefault(); toggle(); } });
     svg.appendChild(g);
     const tr = document.createElement("tr"); if (done[w.n]) tr.className = "done";
-    tr.innerHTML = `<td class="m">${w.n}</td><td><span class="sw" style="background:${w.c};display:inline-block;vertical-align:middle;margin-right:6px"></span>${w.net}</td><td>${w.a}</td><td class="m">(${w.ha})</td><td>${w.b}</td><td class="m">(${w.hb})</td><td class="chk"><input type="checkbox" id="d-${w.n}" ${done[w.n] ? "checked" : ""} aria-label="wire ${w.n} done"></td>`;
+    tr.innerHTML = `<td class="m">${w.n}</td><td><span class="sw" style="background:${w.c};display:inline-block;vertical-align:middle;margin-right:6px"></span>${w.net}</td><td>${w.a}</td><td class="m">(${w.ha})</td><td>${w.b}</td><td class="m">(${w.hb})</td><td>${w.kind}</td><td class="chk"><input type="checkbox" id="d-${w.n}" ${done[w.n] ? "checked" : ""} aria-label="wire ${w.n} done"></td>`;
     tr.querySelector("input").addEventListener("change", toggle); rows.appendChild(tr);
   }
   const total = D.wires.length, nd = D.wires.filter(w => done[w.n]).length;

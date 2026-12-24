@@ -63,6 +63,33 @@ tft = [("VDD", "3V3 bus", (32, 15), RED), ("GND", "GND bus", (32, 16), BLK), ("S
 for i, (lab, to, hole, c) in enumerate(tft):
     w("TFT " + lab, "J_TFT " + lab, (22 + i, 27), to, hole, c)
 
+# ---------------------------------------------------------------- bare or insulated?
+# A wire may be bare (laid along one row or column, soldered at the ends) only if it is
+# straight and nothing lies on its path: no header/terminal/part pin, no bus row, no
+# bridge, no other bare wire. Everything else is insulated.
+OCC = set()
+for lab, (c, r) in DK.items():
+    if ":" in lab: OCC.add((c, r))
+for c0, r0, n in [(23, 18, 4), (28, 18, 4), (23, 22, 6), (30, 22, 3), (22, 27, 12), (2, 27, 2), (14, 27, 2), (16, 27, 2), (18, 27, 2), (20, 27, 2)]:
+    for i in range(n): OCC.add((c0 + i, r0))
+for c1, r1, c2, r2 in [(12, 15, 12, 20), (12, 22, 12, 26), (16, 20, 17, 20), (14, 25, 14, 23), (16, 25, 16, 23), (18, 25, 18, 23), (20, 25, 20, 23), (14, 22, 15, 22), (16, 22, 17, 22), (18, 22, 19, 22), (20, 22, 21, 22)]:
+    OCC.add((c1, r1)); OCC.add((c2, r2))
+for n_, a, b, c in BUSES:
+    for cc in range(min(a[0], b[0]), max(a[0], b[0]) + 1): OCC.add((cc, a[1]))
+for n_, a, b in BRIDGES: OCC.add(tuple(a)); OCC.add(tuple(b))
+BARE = set()
+KIND = {}
+for i, (net, a, ha, b, hb, c) in enumerate(W, 1):
+    (c1, r1), (c2, r2) = ha, hb
+    path = []
+    if c1 == c2: path = [(c1, r) for r in range(min(r1, r2) + 1, max(r1, r2))]
+    elif r1 == r2: path = [(cc, r1) for cc in range(min(c1, c2) + 1, max(c1, c2))]
+    else: KIND[i] = "insulated"; continue
+    if any(h in OCC or h in BARE for h in path): KIND[i] = "insulated"; continue
+    KIND[i] = "bare, along " + ("column %d" % c1 if c1 == c2 else "row %d" % r1)
+    for h in path: BARE.add(h)
+    OCC.add(ha); OCC.add(hb)
+
 # ---------------------------------------------------------------- markdown table (stdout)
 print("# Perfboard wiring list (underside)\n")
 print("Hole coordinates are (column, row) as printed on the TOP-view drawing `img/07-perfboard.png`.")
@@ -74,8 +101,10 @@ print("\n## Solder bridges (adjacent pads joined with a blob)\n")
 print("| Where | Pads |\n|---|---|")
 for n, a, b in BRIDGES: print(f"| {n}: capacitor leg to the resistor/GPIO node | {a} – {b} |")
 print("\n## Insulated wires, one per line\n")
-print("| # | Net | From | at (col,row) | To | at (col,row) |\n|---|---|---|---|---|---|")
-for i, (net, a, ha, b, hb, c) in enumerate(W, 1): print(f"| {i} | {net} | {a} | {ha} | {b} | {hb} |")
+print("| # | Net | From | at (col,row) | To | at (col,row) | Wire |\n|---|---|---|---|---|---|---|")
+for i, (net, a, ha, b, hb, c) in enumerate(W, 1): print(f"| {i} | {net} | {a} | {ha} | {b} | {hb} | {KIND[i]} |")
+nb = sum(1 for k in KIND.values() if k.startswith("bare"))
+print(f"\n{nb} wires can be bare solid core laid along a row or column (straight, nothing in the way); the other {len(W) - nb} are insulated.")
 print(f"\n{len(W)} wires + {len(BUSES)} buses. Wires marked (opt.) only exist if J_PWR is used.")
 
 # ---------------------------------------------------------------- mirrored underside drawing

@@ -10,7 +10,7 @@ ns = {}
 sys.argv = ["x", os.devnull]
 with contextlib.redirect_stdout(io.StringIO()):
     exec(open(os.path.join(here, "draw_perfboard_wiring.py")).read(), ns)
-wires = [{"n": i, "net": net, "a": a, "ha": list(ha), "b": b, "hb": list(hb), "c": c} for i, (net, a, ha, b, hb, c) in enumerate(ns["W"], 1)]
+wires = [{"n": i, "net": net, "a": a, "ha": list(ha), "b": b, "hb": list(hb), "c": c, "kind": ns["KIND"][i]} for i, (net, a, ha, b, hb, c) in enumerate(ns["W"], 1)]
 buses = [{"name": n, "a": list(a), "b": list(b), "c": c} for n, a, b, c in ns["BUSES"]]
 bridges = [{"name": n, "a": list(a), "b": list(b)} for n, a, b in ns["BRIDGES"]]
 dk = {k: list(v) for k, v in ns["DK"].items() if ":" in k}
@@ -107,7 +107,7 @@ td.m { font-family:var(--mono); font-variant-numeric:tabular-nums; white-space:n
 .lbl { font-family:var(--mono); font-size:9px; fill:var(--fg) } .prog { font-family:var(--mono); font-size:13px; color:var(--muted) }
 </style>
 <h1>Perfboard Build Guide</h1>
-<p class="sub">Solder the main-node perfboard one step at a time, testing after each. The drawing highlights only the parts and wires of the current step; everything else is faded. Coordinates are (column, row) from the top view; the underside view is mirrored. Ticks are saved in this browser.</p>
+<p class="sub">Solder the main-node perfboard one step at a time, testing after each. Each wire says <b>bare</b> (tinned solid core laid straight along the row or column named, nothing in its way) or insulated (a crossing: use thin insulated wire). The drawing highlights only the parts and wires of the current step; everything else is faded. Coordinates are (column, row) from the top view; the underside view is mirrored. Ticks are saved in this browser.</p>
 <div class="wrap">
   <div class="rail"><div class="card"><h2>Steps</h2><ol class="steps" id="steps"></ol><div class="prog" id="prog" style="margin-top:8px"></div></div></div>
   <div class="main">
@@ -156,8 +156,8 @@ function renderStep() {
   h += "<ol>" + st.do.map(x => `<li>${x}</li>`).join("") + "</ol>";
   const ws = D.wires.filter(w => hasCur(st.wires, w.n));
   if (ws.length) {
-    h += `<div class="tablewrap"><table><thead><tr><th>#</th><th>Net</th><th>From</th><th>at</th><th>To</th><th>at</th></tr></thead><tbody>`;
-    for (const w of ws) h += `<tr><td class="m">${w.n}</td><td><span class="sw" style="background:${w.c}"></span>${w.net}</td><td>${w.a}</td><td class="m">(${w.ha})</td><td>${w.b}</td><td class="m">(${w.hb})</td></tr>`;
+    h += `<div class="tablewrap"><table><thead><tr><th>#</th><th>Net</th><th>From</th><th>at</th><th>To</th><th>at</th><th>Wire</th></tr></thead><tbody>`;
+    for (const w of ws) h += `<tr><td class="m">${w.n}</td><td><span class="sw" style="background:${w.c}"></span>${w.net}</td><td>${w.a}</td><td class="m">(${w.ha})</td><td>${w.b}</td><td class="m">(${w.hb})</td><td>${w.kind.startsWith("bare") ? "<b>bare</b>" + w.kind.slice(4) : "insulated"}</td></tr>`;
     h += "</tbody></table></div>";
   }
   if (st.bridges && st.bridges.length) { const bs = D.bridges.filter(b => st.bridges.includes(b.name)); h += "<p>Solder bridge: " + bs.map(b => `<code>(${b.a}) – (${b.b})</code>`).join(", ") + "</p>"; }

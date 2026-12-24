@@ -23,6 +23,9 @@ The underside drawing `img/08-perfboard-underside.png` is mirrored: column 1 is 
 Hole coordinates are (column, row) as printed on the TOP-view drawing `img/07-perfboard.png`.
 The underside drawing `img/08-perfboard-underside.png` is mirrored: column 1 is on the RIGHT.
 
+Hole coordinates are (column, row) as printed on the TOP-view drawing `img/07-perfboard.png`.
+The underside drawing `img/08-perfboard-underside.png` is mirrored: column 1 is on the RIGHT.
+
 ## Bare bus wires (uninsulated, soldered at each hole they pass)
 
 | Bus | From | To | Colour in drawing |
@@ -43,63 +46,65 @@ The underside drawing `img/08-perfboard-underside.png` is mirrored: column 1 is 
 
 ## Insulated wires, one per line
 
-| # | Net | From | at (col,row) | To | at (col,row) |
-|---|---|---|---|---|---|
-| 1 | 3V3 | DevKit 3V3 | (4, 3) | 3V3 bus | (4, 15) |
-| 2 | GND | DevKit GND (top row) | (25, 3) | GND bus | (25, 16) |
-| 3 | 5V (opt.) | DevKit 5V | (24, 3) | 5 V bus | (24, 14) |
-| 4 | 5V (opt.) | J_PWR 5V | (2, 27) | 5 V bus | (2, 14) |
-| 5 | GND (opt.) | J_PWR GND | (3, 27) | GND bus | (3, 16) |
-| 6 | mid-rail | R1 bottom leg | (12, 20) | mid-rail bus | (12, 21) |
-| 7 | mid-rail | R2 top leg | (12, 22) | mid-rail bus | (12, 21) |
-| 8 | GND | R2 bottom leg | (12, 26) | GND bus | (11, 16) |
-| 9 | mid-rail | C1 + leg | (16, 20) | mid-rail bus | (16, 21) |
-| 10 | GND | C1 − leg | (17, 20) | GND bus | (17, 16) |
-| 11 | clamp 1 tip | J1 tip | (14, 27) | R4 bottom leg (1k) | (14, 25) |
-| 12 | clamp 1 tip | filter node (R4 top leg) | (14, 23) | DevKit GPIO4 | (7, 3) |
-| 13 | GND | C2 − leg | (15, 22) | GND bus | (15, 16) |
-| 14 | mid-rail | J1 sleeve | (15, 27) | mid-rail bus | (15, 21) |
-| 15 | clamp 2 tip | J2 tip | (16, 27) | R5 bottom leg (1k) | (16, 25) |
-| 16 | clamp 2 tip | filter node (R5 top leg) | (16, 23) | DevKit GPIO5 | (8, 3) |
-| 17 | GND | C3 − leg | (17, 22) | GND bus | (17, 16) |
-| 18 | mid-rail | J2 sleeve | (17, 27) | mid-rail bus | (17, 21) |
-| 19 | clamp 3 tip | J3 tip | (18, 27) | R6 bottom leg (1k) | (18, 25) |
-| 20 | clamp 3 tip | filter node (R6 top leg) | (18, 23) | DevKit GPIO6 | (9, 3) |
-| 21 | GND | C4 − leg | (19, 22) | GND bus | (19, 16) |
-| 22 | mid-rail | J3 sleeve | (19, 27) | mid-rail bus | (19, 21) |
-| 23 | clamp 4 tip | J4 tip | (20, 27) | R7 bottom leg (1k) | (20, 25) |
-| 24 | clamp 4 tip | filter node (R7 top leg) | (20, 23) | DevKit GPIO7 | (10, 3) |
-| 25 | GND | C5 − leg | (21, 22) | GND bus | (21, 16) |
-| 26 | mid-rail | J4 sleeve | (21, 27) | mid-rail bus | (21, 21) |
-| 27 | 3V3 | J_SHT41 3V3 | (23, 18) | 3V3 bus | (23, 15) |
-| 28 | GND | J_SHT41 GND | (24, 18) | GND bus | (24, 16) |
-| 29 | 3V3 | J_RTC 3V3 | (28, 18) | 3V3 bus | (28, 15) |
-| 30 | GND | J_RTC GND | (29, 18) | GND bus | (29, 16) |
-| 31 | SDA | J_SHT41 SDA | (25, 18) | DevKit GPIO8 | (15, 3) |
-| 32 | SCL | J_SHT41 SCL | (26, 18) | DevKit GPIO9 | (18, 3) |
-| 33 | SDA | J_RTC SDA | (30, 18) | J_SHT41 SDA | (25, 18) |
-| 34 | SCL | J_RTC SCL | (31, 18) | J_SHT41 SCL | (26, 18) |
-| 35 | 3V3 | J_SD 3V3 | (23, 22) | 3V3 bus | (22, 15) |
-| 36 | GND | J_SD GND | (24, 22) | GND bus | (21, 16) |
-| 37 | SD CS | J_SD CS | (25, 22) | DevKit GPIO47 | (20, 12) |
-| 38 | SD SCK | J_SD SCK | (26, 22) | DevKit GPIO39 | (12, 12) |
-| 39 | SD MOSI | J_SD MOSI | (27, 22) | DevKit GPIO40 | (11, 12) |
-| 40 | SD MISO | J_SD MISO | (28, 22) | DevKit GPIO42 | (9, 12) |
-| 41 | 3V3 | J_BUZ 3V3 | (30, 22) | 3V3 bus | (30, 15) |
-| 42 | GND | J_BUZ GND | (31, 22) | GND bus | (31, 16) |
-| 43 | buzzer | J_BUZ I/O | (32, 22) | DevKit GPIO41 | (10, 12) |
-| 44 | TFT VDD | J_TFT VDD | (22, 27) | 3V3 bus | (32, 15) |
-| 45 | TFT GND | J_TFT GND | (23, 27) | GND bus | (32, 16) |
-| 46 | TFT SCL | J_TFT SCL | (24, 27) | DevKit GPIO12 | (21, 3) |
-| 47 | TFT SDA | J_TFT SDA | (25, 27) | DevKit GPIO11 | (20, 3) |
-| 48 | TFT CS | J_TFT CS | (26, 27) | DevKit GPIO10 | (19, 3) |
-| 49 | TFT DC | J_TFT DC | (27, 27) | DevKit GPIO15 | (11, 3) |
-| 50 | TFT RES | J_TFT RES | (28, 27) | DevKit GPIO16 | (12, 3) |
-| 51 | TFT BLK | J_TFT BLK | (29, 27) | DevKit GPIO17 | (13, 3) |
-| 52 | TFT TRA | J_TFT TRA | (30, 27) | DevKit GPIO13 | (22, 3) |
-| 53 | TFT TRB | J_TFT TRB | (31, 27) | DevKit GPIO14 | (23, 3) |
-| 54 | TFT PSH | J_TFT PSH | (32, 27) | DevKit GPIO18 | (14, 3) |
-| 55 | TFT K0 | J_TFT K0 | (33, 27) | DevKit GPIO21 | (21, 12) |
+| # | Net | From | at (col,row) | To | at (col,row) | Wire |
+|---|---|---|---|---|---|---|
+| 1 | 3V3 | DevKit 3V3 | (4, 3) | 3V3 bus | (4, 15) | insulated |
+| 2 | GND | DevKit GND (top row) | (25, 3) | GND bus | (25, 16) | insulated |
+| 3 | 5V (opt.) | DevKit 5V | (24, 3) | 5 V bus | (24, 14) | bare, along column 24 |
+| 4 | 5V (opt.) | J_PWR 5V | (2, 27) | 5 V bus | (2, 14) | insulated |
+| 5 | GND (opt.) | J_PWR GND | (3, 27) | GND bus | (3, 16) | bare, along column 3 |
+| 6 | mid-rail | R1 bottom leg | (12, 20) | mid-rail bus | (12, 21) | bare, along column 12 |
+| 7 | mid-rail | R2 top leg | (12, 22) | mid-rail bus | (12, 21) | bare, along column 12 |
+| 8 | GND | R2 bottom leg | (12, 26) | GND bus | (11, 16) | insulated |
+| 9 | mid-rail | C1 + leg | (16, 20) | mid-rail bus | (16, 21) | bare, along column 16 |
+| 10 | GND | C1 − leg | (17, 20) | GND bus | (17, 16) | bare, along column 17 |
+| 11 | clamp 1 tip | J1 tip | (14, 27) | R4 bottom leg (1k) | (14, 25) | bare, along column 14 |
+| 12 | clamp 1 tip | filter node (R4 top leg) | (14, 23) | DevKit GPIO4 | (7, 3) | insulated |
+| 13 | GND | C2 − leg | (15, 22) | GND bus | (15, 16) | insulated |
+| 14 | mid-rail | J1 sleeve | (15, 27) | mid-rail bus | (15, 21) | insulated |
+| 15 | clamp 2 tip | J2 tip | (16, 27) | R5 bottom leg (1k) | (16, 25) | bare, along column 16 |
+| 16 | clamp 2 tip | filter node (R5 top leg) | (16, 23) | DevKit GPIO5 | (8, 3) | insulated |
+| 17 | GND | C3 − leg | (17, 22) | GND bus | (17, 16) | insulated |
+| 18 | mid-rail | J2 sleeve | (17, 27) | mid-rail bus | (17, 21) | insulated |
+| 19 | clamp 3 tip | J3 tip | (18, 27) | R6 bottom leg (1k) | (18, 25) | bare, along column 18 |
+| 20 | clamp 3 tip | filter node (R6 top leg) | (18, 23) | DevKit GPIO6 | (9, 3) | insulated |
+| 21 | GND | C4 − leg | (19, 22) | GND bus | (19, 16) | insulated |
+| 22 | mid-rail | J3 sleeve | (19, 27) | mid-rail bus | (19, 21) | insulated |
+| 23 | clamp 4 tip | J4 tip | (20, 27) | R7 bottom leg (1k) | (20, 25) | bare, along column 20 |
+| 24 | clamp 4 tip | filter node (R7 top leg) | (20, 23) | DevKit GPIO7 | (10, 3) | insulated |
+| 25 | GND | C5 − leg | (21, 22) | GND bus | (21, 16) | insulated |
+| 26 | mid-rail | J4 sleeve | (21, 27) | mid-rail bus | (21, 21) | insulated |
+| 27 | 3V3 | J_SHT41 3V3 | (23, 18) | 3V3 bus | (23, 15) | insulated |
+| 28 | GND | J_SHT41 GND | (24, 18) | GND bus | (24, 16) | bare, along column 24 |
+| 29 | 3V3 | J_RTC 3V3 | (28, 18) | 3V3 bus | (28, 15) | insulated |
+| 30 | GND | J_RTC GND | (29, 18) | GND bus | (29, 16) | bare, along column 29 |
+| 31 | SDA | J_SHT41 SDA | (25, 18) | DevKit GPIO8 | (15, 3) | insulated |
+| 32 | SCL | J_SHT41 SCL | (26, 18) | DevKit GPIO9 | (18, 3) | insulated |
+| 33 | SDA | J_RTC SDA | (30, 18) | J_SHT41 SDA | (25, 18) | insulated |
+| 34 | SCL | J_RTC SCL | (31, 18) | J_SHT41 SCL | (26, 18) | insulated |
+| 35 | 3V3 | J_SD 3V3 | (23, 22) | 3V3 bus | (22, 15) | insulated |
+| 36 | GND | J_SD GND | (24, 22) | GND bus | (21, 16) | insulated |
+| 37 | SD CS | J_SD CS | (25, 22) | DevKit GPIO47 | (20, 12) | insulated |
+| 38 | SD SCK | J_SD SCK | (26, 22) | DevKit GPIO39 | (12, 12) | insulated |
+| 39 | SD MOSI | J_SD MOSI | (27, 22) | DevKit GPIO40 | (11, 12) | insulated |
+| 40 | SD MISO | J_SD MISO | (28, 22) | DevKit GPIO42 | (9, 12) | insulated |
+| 41 | 3V3 | J_BUZ 3V3 | (30, 22) | 3V3 bus | (30, 15) | insulated |
+| 42 | GND | J_BUZ GND | (31, 22) | GND bus | (31, 16) | insulated |
+| 43 | buzzer | J_BUZ I/O | (32, 22) | DevKit GPIO41 | (10, 12) | insulated |
+| 44 | TFT VDD | J_TFT VDD | (22, 27) | 3V3 bus | (32, 15) | insulated |
+| 45 | TFT GND | J_TFT GND | (23, 27) | GND bus | (32, 16) | insulated |
+| 46 | TFT SCL | J_TFT SCL | (24, 27) | DevKit GPIO12 | (21, 3) | insulated |
+| 47 | TFT SDA | J_TFT SDA | (25, 27) | DevKit GPIO11 | (20, 3) | insulated |
+| 48 | TFT CS | J_TFT CS | (26, 27) | DevKit GPIO10 | (19, 3) | insulated |
+| 49 | TFT DC | J_TFT DC | (27, 27) | DevKit GPIO15 | (11, 3) | insulated |
+| 50 | TFT RES | J_TFT RES | (28, 27) | DevKit GPIO16 | (12, 3) | insulated |
+| 51 | TFT BLK | J_TFT BLK | (29, 27) | DevKit GPIO17 | (13, 3) | insulated |
+| 52 | TFT TRA | J_TFT TRA | (30, 27) | DevKit GPIO13 | (22, 3) | insulated |
+| 53 | TFT TRB | J_TFT TRB | (31, 27) | DevKit GPIO14 | (23, 3) | insulated |
+| 54 | TFT PSH | J_TFT PSH | (32, 27) | DevKit GPIO18 | (14, 3) | insulated |
+| 55 | TFT K0 | J_TFT K0 | (33, 27) | DevKit GPIO21 | (21, 12) | insulated |
+
+12 wires can be bare solid core laid along a row or column (straight, nothing in the way); the other 43 are insulated.
 
 55 wires + 4 buses. Wires marked (opt.) only exist if J_PWR is used.
 
