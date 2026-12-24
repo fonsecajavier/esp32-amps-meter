@@ -28,7 +28,7 @@ The DevKitC-1 is off the breadboard, connected with male-to-female Dupont wires,
 its header rows are too wide to leave usable holes on a 400-point board. The pin header
 in the pictures is abridged; match the labels printed on the board.
 
-To regenerate the PNGs: `python3 img/draw_breadboard.py out.svg <0|1|2|3>` and render the
+To regenerate the PNGs: `python3 img/draw_breadboard.py out.svg <0|1|2|3|4>` (4 = step 2b) and render the
 SVG (headless Chrome: `--headless=new --screenshot --window-size=1340,806`).
 
 ## Schematic
@@ -92,6 +92,21 @@ Two things seen on the first build (2026-11-11):
   0.5 % of range). `ac_monitor` now averages three windows and subtracts a measured
   `NOISE_RMS_AMPS` (0.16 A) in quadrature; idle then reads 0.00 A. Re-measure the constant
   on the perfboard.
+
+## Step 2b — RC filter on the signal (optional on the breadboard, planned on the perfboard)
+
+With the TFT, SD and WiFi running next to the clamp wires, the idle reading rose to about
+10 mV rms (≈ 0.3 A). A low-pass filter between the jack's TIP and the GPIO blocks that
+kilohertz hash and passes 60 Hz untouched (corner ≈ 1.6 kHz):
+
+![Step 2b](img/02b-one-clamp-rc-filter.png)
+
+- Breadboard test: R3 = 10 kΩ from the TIP column (20g) to 26g; C2 = 10 nF ("103") from
+  26j to 27j; 27h to the GND rail; the green wire to GPIO4 now leaves from 26f.
+- Perfboard: 1 kΩ + 100 nF ("104") per channel, same corner, no ADC loading. 10 kΩ reads
+  about 1-2 % low because of the ADC's input current; the calibration absorbs it.
+- Measure: `src clamp`, then `clamps` a few times with nothing clamped; compare `ac rms`
+  before and after. Re-measure `NOISE_RMS_AMPS` in `ClampSource.h` once the filter is in.
 
 ## Checking before flashing
 

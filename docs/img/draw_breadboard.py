@@ -106,6 +106,17 @@ def led(panode, pcathode, label="LED", color="#e53935"):
     text(x2 + 7, y2 - 9, "short leg (−)", 10, "start", "bold", "#444")
     text(mx + 22, my + 4, label, 12, "start", "bold")
 
+def ceramic(p1, p2, label):
+    (x1, y1), (x2, y2) = p1, p2          # two adjacent holes, disc drawn above them
+    mx, my = (x1 + x2) / 2, y1 - 22
+    add(f'<line x1="{x1}" y1="{y1}" x2="{x1}" y2="{my}" stroke="#999" stroke-width="2.5"/>')
+    add(f'<line x1="{x2}" y1="{y2}" x2="{x2}" y2="{my}" stroke="#999" stroke-width="2.5"/>')
+    add(f'<ellipse cx="{mx}" cy="{my}" rx="13" ry="11" fill="#e8b04a" stroke="#8a6a1a" stroke-width="1.5"/>')
+    text(mx, my + 4, "103", 8, "middle", "bold", "#333")
+    for x, y in (p1, p2):
+        add(f'<circle cx="{x}" cy="{y}" r="3.5" fill="#999" stroke="#222" stroke-width="1"/>')
+    text(mx + 18, my + 4, label, 12, "start", "bold")
+
 def jack(c0, name, color_tip):
     # TRRS breakout: 4 pins in row j, columns c0..c0+3: TIP, RING1, RING2, SLEEVE
     x1, x2 = cx(c0) - 14, cx(c0 + 3) + 14
@@ -234,6 +245,21 @@ elif fig == "2":
     note(cx(2), ROW_Y["g"] + 4, ["Jack pins (check the silkscreen)", "TIP (T / L) → GPIO4", "SLV (S / G) → mid-rail (column 12)", "R1, R2 rings: leave unconnected", "SCT-013 plug goes into the socket"], 300)
     note(W - 440, BB_H + 110, ["Why the yellow wire", "The clamp's return (sleeve) sits at 1.65 V, not GND,", "so the AC signal swings above and below 1.65 V", "and never goes negative at GPIO4."], 420)
     header("Step 2 — One clamp channel", "Adds the 3.5 mm jack. Clamp around ONE conductor of the AC circuit, then flash ac_monitor.")
+    legend([(RED, "3V3"), (BLK, "GND"), (YEL, "1.65 V mid-rail"), (GRN, "signal to ADC")], BB_H + 140)
+
+elif fig == "4":
+    pins = devkit({"3V3", "GND", "GPIO4"})
+    bias(12); power(pins)
+    jack(20, "TRRS breakout (clamp 1)", GRN)
+    wire([hole(23, "f"), (cx(23), ROW_Y["f"] - 30), (cx(12) + 12, ROW_Y["f"] - 30), hole(12, "e")], YEL)
+    # RC filter: TIP -> 10k -> column 26; 10 nF (103) from column 26 to GND; GPIO4 from column 26
+    resistor(hole(20, "g"), hole(26, "g"), "R3 10k")
+    ceramic(hole(26, "j"), hole(27, "j"), "C2 10nF")
+    wire([hole(27, "h"), (cx(29), ROW_Y["h"]), (cx(29), RAIL_TOP_M + 20), hole(29, "-t")], BLK)
+    wire([hole(26, "f"), (cx(26), ROW_Y["f"] - 14), (cx(26) + 120, ROW_Y["f"] - 14), (BB_W + 50, pins["GPIO4"][1]), pins["GPIO4"]], GRN)
+    note(cx(2), ROW_Y["g"] + 4, ["RC filter on the signal", "TIP (20g) -> R3 10k -> 26g", "C2 10 nF: 26j to 27j; 27h -> GND rail", "GPIO4 now from 26f, not the tip", "corner ~1.6 kHz: passes 60 Hz, cuts hash"], 300)
+    note(W - 440, BB_H + 110, ["Why", "SPI and WiFi hash reached the ADC through the", "jumpers (10 mV rms idle). The filter blocks it", "before the pin. Perfboard version: 1k + 100 nF."], 420)
+    header("Step 2b — One clamp channel with an RC filter", "Same as step 2 plus R3 and C2 between the jack's TIP and GPIO4. Compare `clamps` rms before and after.")
     legend([(RED, "3V3"), (BLK, "GND"), (YEL, "1.65 V mid-rail"), (GRN, "signal to ADC")], BB_H + 140)
 
 elif fig == "3":
