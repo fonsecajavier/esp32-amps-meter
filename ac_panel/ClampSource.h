@@ -26,6 +26,9 @@ public:
     xTaskCreatePinnedToCore(taskEntry, "clamps", 4096, this, 1, nullptr, 0);
   }
 
+  // Per-channel calibration factors (from Settings): reported amps = measured x cal.
+  void setCalibration(const float* c) { for (int i = 0; i < AC_COUNT; i++) cal[i] = c[i]; }
+
   // The time stamped on the samples. Set from the RTC; advances by itself in between.
   void setEpoch(uint32_t epoch) { baseEpoch = epoch; baseMs = millis(); }
 
@@ -33,15 +36,15 @@ public:
     if (!ready) return false;
     ready = false;
     out.t = baseEpoch + (millis() - baseMs) / 1000;
-    for (int i = 0; i < AC_COUNT; i++) out.a[i] = amps[i];
+    for (int i = 0; i < AC_COUNT; i++) out.a[i] = amps[i] * cal[i];
     return true;
   }
 
   // Diagnostics for the serial 'clamps' command: last window's mean (mV), rms (mV), samples.
   void printStatus(Print& p) {
     for (int i = 0; i < AC_COUNT; i++)
-      p.printf("AC%d GPIO%d: mean %4.0f mV %s, ac rms %5.1f mV, %5lu samples/s -> %s A\n", i + 1, CLAMP_PINS[i],
-               meanMv[i], connected[i] ? "(biased ok)" : "(NOT connected)", rmsMv[i], (unsigned long)count[i], fmtW(amps[i]).c_str());
+      p.printf("AC%d GPIO%d: mean %4.0f mV %s, ac rms %5.1f mV, %5lu samples/s -> %s A raw, x%.3f = %s A\n", i + 1, CLAMP_PINS[i],
+               meanMv[i], connected[i] ? "(biased ok)" : "(NOT connected)", rmsMv[i], (unsigned long)count[i], fmtW(amps[i]).c_str(), cal[i], fmtW(amps[i] * cal[i]).c_str());
   }
 
 private:
@@ -50,6 +53,7 @@ private:
   uint32_t count[AC_COUNT] = {0};
   bool connected[AC_COUNT] = {false};
   uint32_t baseEpoch = 0; unsigned long baseMs = 0;
+  float cal[AC_COUNT] = {1, 1, 1, 1};
 
   static void taskEntry(void* self) { ((ClampSource*)self)->run(); }
 

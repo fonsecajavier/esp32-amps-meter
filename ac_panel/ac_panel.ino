@@ -20,6 +20,7 @@
 //   reboot           flush everything and restart
 //   i2c              scan the I2C bus (0x44 SHT41, 0x57/0x68 DS3231)
 //   src clamp|sim    switch the data source (also a Settings row); clamps: per-channel ADC status
+//   cal <ac> <f>     per-clamp calibration factor (reference amps / raw amps), saved in NVS
 #include <Wire.h>
 #include <RTClib.h>
 #include <Adafruit_SHT4x.h>
@@ -96,7 +97,7 @@ void setup() {
   sim.begin(start);
   settings.load();
   sim.setVoltage(settings.voltage);
-  clamps.begin(); clamps.setEpoch(start);
+  clamps.begin(); clamps.setEpoch(start); clamps.setCalibration(settings.cal);
   source = settings.simulate ? (PowerSource*)&sim : (PowerSource*)&clamps;
   shtOk = sht4.begin(&Wire);
   if (shtOk) { sht4.setPrecision(SHT4X_HIGH_PRECISION); sht4.setHeater(SHT4X_NO_HEATER); }
@@ -123,6 +124,7 @@ void setup() {
 
 void printSettings() {
   Serial.printf("settings: buzzer %s, unit %s, voltage %u V, off below %u W, source %s\n", settings.buzzer ? "on" : "off", settings.showAmps ? "amps" : "watts", settings.voltage, settings.offWatts, settings.simulate ? "simulator" : "clamps");
+  Serial.printf("clamp calibration: %.3f %.3f %.3f %.3f\n", settings.cal[0], settings.cal[1], settings.cal[2], settings.cal[3]);
 }
 
 // Command examples. Keep in step with the copy that tools/monitor.sh prints at start.
@@ -155,6 +157,7 @@ void printHelp() {
     "  reset          restart WITHOUT flushing (simulates a power cut)\n"
     "  i2c            scan the I2C bus (expect 0x44 SHT41, 0x57 + 0x68 DS3231)\n"
     "  src clamp      read the real clamps (src sim = back to the simulator); clamps = ADC status per channel\n"
+    "  cal 1 0.80     calibration factor for clamp 1 (reference amps / raw amps); cal 1 1 resets\n"
     "  h              show this list again\n");
   Serial.setTxTimeoutMs(0);
 }
@@ -171,6 +174,13 @@ void handleLine(String line) {
   if (line == "h") { printHelp(); return; }
   if (line == "sd") { store.printStatus(Serial); return; }
   if (line == "clamps") { clamps.printStatus(Serial); return; }
+  if (line.startsWith("cal ")) {   // cal <ac> <factor>: e.g. cal 1 0.80 (reference amps / our raw amps). cal <ac> 1 resets.
+    int sp = line.indexOf(' ', 4);
+    int ac = line.substring(4, sp).toInt(); float f = sp > 0 ? line.substring(sp + 1).toFloat() : 0;
+    if (ac < 1 || ac > AC_COUNT || f < 0.5f || f > 2.0f) { Serial.println("cal <1-4> <0.5-2.0>"); return; }
+    settings.cal[ac - 1] = f; settings.save(); clamps.setCalibration(settings.cal);
+    Serial.printf("cal AC%d = %.3f (saved)\n", ac, f); return;
+  }
   if (line == "src sim" || line == "src clamp") {
     settings.simulate = line == "src sim"; settings.save();
     source = settings.simulate ? (PowerSource*)&sim : (PowerSource*)&clamps;
