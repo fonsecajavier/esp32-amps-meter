@@ -8,6 +8,9 @@ Interactive versions, both generated from the same data:
   step, board highlighting the current step, ticks saved in the browser). Published copy:
   https://claude.ai/artifact/Ebr5saEnBwfxMUWpqje5s4 . Regenerate:
   `python3 -I img/gen_perfboard_build.py perfboard-build.html`.
+- `perfboard-3d.html`: a 3D model of the assembly (board, DevKit, connectors, filters,
+  underside wires, modules on leads) with per-module toggles and Top/Underside/Iso views.
+  Regenerate: `python3 -I img/gen_perfboard_3d.py perfboard-3d.html`.
 - `perfboard-viewer.html`: the whole wiring map with net-group toggles. Published copy:
   https://claude.ai/artifact/4yQsnAZqnUFHFnzCgdfFjS . Regenerate:
   `python3 -I img/gen_perfboard_viewer.py perfboard-viewer.html`.
