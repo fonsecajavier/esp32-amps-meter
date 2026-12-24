@@ -106,7 +106,7 @@ kilohertz hash and passes 60 Hz untouched (corner ≈ 1.6 kHz):
 - Perfboard: 1 kΩ + 100 nF ("104") per channel, same corner, no ADC loading. 10 kΩ reads
   about 1-2 % low because of the ADC's input current; the calibration absorbs it.
 - Measure: `src clamp`, then `clamps` a few times with nothing clamped; compare `ac rms`
-  before and after. Re-measure `NOISE_RMS_AMPS` in `ClampSource.h` once the filter is in.
+  before and after. Re-measure `NOISE_RMS_AMPS` in `ClampSource.h` once the filter is in (0.22 A on 2026-12-24).
 
 ## Checking before flashing
 
