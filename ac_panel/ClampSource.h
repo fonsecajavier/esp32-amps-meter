@@ -77,7 +77,7 @@ private:
           sum[i] = sumsq[i] = 0; n[i] = 0;
         }
         ready = true;
-        taskYIELD();
+        vTaskDelay(1);   // 1 ms a second for the core-0 idle task, or its watchdog reboots the chip
       }
     }
   }
