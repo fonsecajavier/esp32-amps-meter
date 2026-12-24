@@ -158,9 +158,17 @@ void handleLine(String line) {
   if (line == "h") { printHelp(); return; }
   if (line == "sd") { store.printStatus(Serial); return; }
   if (line == "i2c") {   // which devices answer: 0x44 SHT41, 0x57 DS3231's EEPROM, 0x68 DS3231
+    auto scan = [](String& found) { int n = 0; for (uint8_t a = 1; a < 127; a++) { Wire.beginTransmission(a); if (Wire.endTransmission() == 0) { found += " 0x" + String(a, HEX); n++; } } return n; };
     String found = "I2C:";
-    for (uint8_t a = 1; a < 127; a++) { Wire.beginTransmission(a); if (Wire.endTransmission() == 0) found += " 0x" + String(a, HEX); }
-    Serial.println(found.length() > 4 ? found : "I2C: nothing answers");
+    int n = scan(found);
+    // idle levels: the pull-ups live on the modules, so both HIGH = powered bus; LOW = no 3V3 or a short
+    Serial.printf("SDA (GPIO%d) idle %d, SCL (GPIO%d) idle %d\n", I2C_SDA, digitalRead(I2C_SDA), I2C_SCL, digitalRead(I2C_SCL));
+    if (n == 0) {   // try the pins swapped, then put them back
+      Wire.end(); Wire.begin(I2C_SCL, I2C_SDA);
+      String sw = "I2C with SDA/SCL SWAPPED:"; int m = scan(sw);
+      Wire.end(); Wire.begin(I2C_SDA, I2C_SCL);
+      Serial.println(m ? sw + "  -> the two wires are crossed" : "I2C: nothing answers, swapped either way");
+    } else Serial.println(found);
     return;
   }
   if (line == "sdtest") { store.test(Serial); return; }
