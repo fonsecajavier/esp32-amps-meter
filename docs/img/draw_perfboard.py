@@ -72,15 +72,23 @@ line(X(2), Y(15), X(33), Y(15), RED, 4); text(X(33) + 10, Y(15) + 4, "3V3 bus (r
 line(X(2), Y(16), X(33), Y(16), BLK, 4); text(X(33) + 10, Y(16) + 4, "GND bus", 10, "start", "bold", BLK)
 line(X(4), Y(15), X(4), Y(3), RED, 3); line(X(25), Y(16), X(25), Y(3), BLK, 3)   # from DevKit 3V3 / GND pins
 
-# ---------------------------------------------------------------- 5 V in + reserved hold-up
-terminal(2, 27, 2, ["5V", "GND"], "J_PWR (optional)")
-line(X(2), Y(27), X(2), Y(14), V5, 3); line(X(3), Y(27), X(3), Y(16), BLK, 3)
-line(X(2), Y(14), X(24), Y(14), V5, 3); line(X(24), Y(14), X(24), Y(3), V5, 3)   # 5 V to the DevKit 5V pin
-text(X(6), Y(14) - 6, "5 V bus (pink): DevKit 5V pin (col 24) ↔ J_PWR; feeds the WS2812 later", 9, "start", "normal", V5)
-rect(X(4) - P / 2, Y(20) - P / 2, 6 * P, 4 * P, "none", "#b26a00", 1.2, 4, dash="5,4")
-text(X(4), Y(21) + 2, "reserved (later):", 9, "start", "bold", "#b26a00")
-text(X(4), Y(22) + 2, "D1 Schottky, C 10 000 µF,", 9, "start", "normal", "#b26a00")
-text(X(4), Y(23) + 2, "10k/10k divider to GPIO2", 9, "start", "normal", "#b26a00")
+# ---------------------------------------------------------------- 5 V bus + hold-up (cap + divider)
+# The DevKit's 5V pin sits after its USB diode and before its regulator: C6 across the 5 V bus
+# and GND holds the regulator up for ~30 ms after the USB supply dies; R8/R9 give GPIO2 a
+# half-scale copy of the 5 V so the firmware can flush and halt in time.
+line(X(24), Y(14), X(24), Y(3), V5, 3); line(X(2), Y(14), X(24), Y(14), V5, 3)
+text(X(6), Y(14) - 6, "5 V bus (pink): from the DevKit 5V pin (col 24); hold-up + WS2812 later", 9, "start", "normal", V5)
+# C6: 10,000 µF electrolytic, legs 5 mm apart at (5,19) + and (7,19) −, can ~13 mm
+add(f'<circle cx="{X(6)}" cy="{Y(19)}" r="{2.6 * P}" fill="#1f3a8a" stroke="#0b1f4d" stroke-width="1.5" opacity="0.9"/>')
+add(f'<rect x="{X(7) - 4}" y="{Y(19) - 2.6 * P}" width="8" height="{5.2 * P}" fill="#ddd" opacity="0.8"/>')
+text(X(6), Y(19) + 4, "C6", 10, "middle", "bold", "#fff"); text(X(6), Y(22) + 12, "10 000 µF 6.3 V: + at (5,19), − (stripe) at (7,19)", 8, "middle", "bold", "#1f3a8a")
+line(X(5), Y(19), X(5), Y(14), V5, 2, 0.6); line(X(7), Y(19), X(7), Y(16), BLK, 2, 0.6)
+# R8 / R9: 10k divider, node at (10,20)-(10,21) bridged, to GPIO2
+resistor(10, 17, 10, 20, ""); text(X(10) + 8, Y(18) + 3, "R8 10k", 8, "start", "bold")
+resistor(10, 21, 10, 24, ""); text(X(10) + 8, Y(23) + 3, "R9 10k", 8, "start", "bold")
+add(f'<circle cx="{X(10)}" cy="{Y(20.5)}" r="4" fill="#c2185b" stroke="#222"/>'); text(X(10) + 8, Y(20.5) + 3, "→GPIO2", 8, "start", "bold", "#c2185b")
+line(X(10), Y(17), X(10), Y(14), V5, 2, 0.6); line(X(10), Y(24), X(11), Y(24), BLK, 2, 0.6); line(X(11), Y(24), X(11), Y(16), BLK, 2, 0.6)
+text(X(2), Y(26) + 4, "hold-up: C6 across 5 V and GND; R8/R9 halve 5 V for GPIO2", 9, "start", "bold", "#1f3a8a")
 
 # ---------------------------------------------------------------- clamp front end
 resistor(12, 15, 12, 20, "R1 10k")
@@ -122,10 +130,10 @@ notes = [("Perfboard proposal (7 x 9 cm)", 15, "bold"),
          ("• Socket for the DevKit: two 1x22 female headers.", 11, ""),
          ("  Needs a pins-DOWN DevKit (second board or rework).", 11, ""),
          ("• 3V3 and GND buses: two wires on the underside.", 11, ""),
-         ("• 5 V bus on row 14. Normally the USB-C pigtail plugs into", 11, ""),
-         ("  the DevKit and its 5V pin OUTPUTS 5 V onto the bus (for the", 11, ""),
-         ("  WS2812 later); J_PWR stays empty. Only if the hold-up parts", 11, ""),
-         ("  are built does power enter at J_PWR and feed the 5V pin.", 11, ""),
+         ("• 5 V bus on row 14, fed by the DevKit's 5V pin (after its USB", 11, ""),
+         ("  diode, before its regulator). C6 10 000 µF across it = ~30 ms", 11, ""),
+         ("  of hold-up after a power cut; R8/R9 give GPIO2 half of 5 V so", 11, ""),
+         ("  the firmware flushes the SD buffers and halts in time.", 11, ""),
          ("• Clamp front end: R1, R2, C1, mid-rail, 4 tip/sleeve", 11, ""),
          ("  KF128 2.54 mm screw terminals; per channel a 1k + 100 nF", 11, ""),
          ("  low-pass (tip -> 1k -> GPIO, cap to GND): cuts SPI/WiFi hash.", 11, ""),
@@ -137,7 +145,6 @@ notes = [("Perfboard proposal (7 x 9 cm)", 15, "bold"),
          ("J_SD: CS 47, SCK 39, MOSI 40, MISO 42.   J_BUZ: I/O → 41.", 11, ""),
          ("J_TFT: SCL 12, SDA 11, CS 10, DC 15, RES 16, BLK 17,", 11, ""),
          ("  TRA 13, TRB 14, PSH 18, K0 21.", 11, ""),
-         ("J_PWR: only with the hold-up circuit (bare 5 V wires in).", 11, ""),
          ("", 6, ""),
          ("What's NOT on it", 12, "bold"),
          ("• The modules themselves: they sit on snap-in standoffs", 11, ""),

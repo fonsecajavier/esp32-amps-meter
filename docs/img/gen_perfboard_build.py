@@ -15,8 +15,8 @@ buses = [{"name": n, "a": list(a), "b": list(b), "c": c} for n, a, b, c in ns["B
 bridges = [{"name": n, "a": list(a), "b": list(b)} for n, a, b in ns["BRIDGES"]]
 dk = {k: list(v) for k, v in ns["DK"].items() if ":" in k}
 headers = {"J_DK top": [4, 3, 22], "J_DK bottom": [4, 12, 22], "J_SHT41": [23, 18, 4], "J_RTC": [28, 18, 4], "J_SD": [23, 22, 6], "J_BUZ": [30, 22, 3], "J_TFT": [22, 27, 12]}
-terminals = {"J_PWR": [2, 27, 2], "J1": [14, 27, 2], "J2": [16, 27, 2], "J3": [18, 27, 2], "J4": [20, 27, 2]}
-parts = {"R1 10k": [12, 15, 12, 20], "R2 10k": [12, 22, 12, 26], "C1 100uF": [16, 20, 17, 20],
+terminals = {"J1": [14, 27, 2], "J2": [16, 27, 2], "J3": [18, 27, 2], "J4": [20, 27, 2]}
+parts = {"R1 10k": [12, 15, 12, 20], "R2 10k": [12, 22, 12, 26], "C1 100uF": [16, 20, 17, 20], "C6 10000uF": [5, 19, 7, 19], "R8 10k": [10, 17, 10, 20], "R9 10k": [10, 21, 10, 24],
          "R4 1k": [14, 25, 14, 23], "R5 1k": [16, 25, 16, 23], "R6 1k": [18, 25, 18, 23], "R7 1k": [20, 25, 20, 23],
          "C2 104": [14, 22, 15, 22], "C3 104": [16, 22, 17, 22], "C4 104": [18, 22, 19, 22], "C5 104": [20, 22, 21, 22]}
 
@@ -29,11 +29,18 @@ STEPS = [
           "Solder one end pin of each header, check the headers sit flat and the DevKit goes in and out straight, then solder the other end pin, then the rest. Short touches: the plastic softens."],
    "test": ["Pull the DevKit out and push it back in: straight, no force on one side.",
             "Multimeter in continuity: the DevKit's 3V3 pin (top row, column 4) to that header's solder tail under the board. Beep. Same for GND (top row, column 25)."]},
-  {"id": "buses", "title": "Power buses", "side": "under", "buses": ["3V3 bus", "GND bus"], "wires": wsel(lambda w: w["a"] in ("DevKit 3V3", "DevKit GND (top row)")),
-   "do": ["Underside. Lay a bare wire along row 15 from column 2 to 33 and solder it at every hole it will feed (the list marks them); same along row 16 for GND. Keep the two parallel and apart.",
-          "Then the two insulated wires from the DevKit socket tails: 3V3 (column 4, row 3) to the 3V3 bus at (4,15); GND (column 25, row 3) to the GND bus at (25,16)."],
-   "test": ["Ohms between the 3V3 bus and the GND bus with nothing plugged in: open (OL). Anything under a few kΩ is a bridge between the two rows: find it before powering.",
-            "DevKit in, USB power on: 3.3 V between the two buses, measured at the far end (column 33)."]},
+  {"id": "buses", "title": "Power buses", "side": "under", "buses": ["3V3 bus", "GND bus", "5 V bus"], "wires": wsel(lambda w: w["a"] in ("DevKit 3V3", "DevKit GND (top row)", "DevKit 5V")),
+   "do": ["Underside. Lay a bare wire along row 15 from column 2 to 33 and solder it at every hole it will feed (the list marks them); same along row 16 for GND, and along row 14 from column 2 to 24 for 5 V. Keep the three parallel and apart: rows 14, 15 and 16 are neighbours.",
+          "Then the three insulated wires from the DevKit socket tails: 3V3 (column 4, row 3) to the 3V3 bus at (4,15); GND (column 25, row 3) to the GND bus at (25,16); 5V (column 24, row 3) to the 5 V bus at (24,14)."],
+   "test": ["Ohms between each pair of buses with nothing plugged in: open (OL). Anything under a few kΩ is a bridge between two rows: find it before powering.",
+            "DevKit in, USB power on: 3.3 V between the 3V3 and GND buses and about 5 V between the 5 V and GND buses, measured at the far ends."]},
+  {"id": "holdup", "title": "Hold-up capacitor and VBUS divider", "side": "top", "parts": ["C6 10000uF", "R8 10k", "R9 10k"], "bridges": ["divider node"],
+   "wires": wsel(lambda w: w["a"] in ("C6 + leg", "C6 − leg", "R8 top leg", "divider node (R8 bottom leg)", "R9 bottom leg")),
+   "do": ["Top side: C6 10 000 µF 6.3 V with its + leg at (5,19) and − leg at (7,19); the stripe marks −, and + must go to the 5 V side. R8 10k in column 10, legs at rows 17 and 20; R9 10k in column 10, legs at rows 21 and 24.",
+          "Underside: solder bridge (10,20)-(10,21) joins the two resistors into the divider node. Wires: C6 + to the 5 V bus, C6 − to the GND bus, R8's top leg to the 5 V bus, the node to GPIO2 on the DevKit socket (bottom row, column 8), R9's bottom leg to the GND bus.",
+          "The firmware for this (watch GPIO2, flush and halt on a power cut) comes later; the parts are harmless meanwhile."],
+   "test": ["Ohms, power off: 5 V bus to GND bus about 20 kΩ (R8 + R9); GPIO2 pin to GND about 10 kΩ. If it reads near 0 Ω the capacitor is in backwards or bridged.",
+            "Power on: about 2.5 V on the GPIO2 pin against GND. Unplug the USB: the 3V3 bus should hold for a moment, which you can't see by eye but a scope would; the test that matters comes with the firmware."]},
   {"id": "bias", "title": "Mid-rail bias divider", "side": "top", "parts": ["R1 10k", "R2 10k", "C1 100uF"], "buses": ["mid-rail bus"],
    "wires": wsel(lambda w: w["a"] in ("R1 bottom leg", "R2 top leg", "R2 bottom leg", "C1 + leg", "C1 − leg")),
    "do": ["Top side: R1 10k in column 12, legs at rows 15 and 20 (the row-15 leg lands on the 3V3 bus). R2 10k in column 12, rows 22 and 26. C1 100 µF with its + leg at (16,20) and − leg at (17,20); the stripe is the − side.",
@@ -71,7 +78,7 @@ STEPS += [
    "test": ["Ohms: every signal pin to its DevKit pin 0 Ω; none to 3V3 or GND; adjacent pins not shorted (12 pins close together: check neighbours).",
             "Plug the ribbon, power on: the colour test, then the panel. Turn the encoder: the highlight moves; push: expands; K0 on the grid: Settings."]},
   {"id": "final", "title": "Everything together", "side": "top",
-   "do": ["All leads plugged, DevKit in, card in, clamps on their jacks. Zip-tie or hot-glue each plug once the checks below pass.",
+   "do": ["All leads plugged, DevKit in, card in, clamps on their jacks. Zip-tie or hot-glue each plug once the checks below pass. Note the big capacitor's height when the lid goes on.",
           "Record the four calibration factors in docs/calibration.md and the mid-rail voltage measured on this board."],
    "test": ["`h` lists the commands; `s` shows the settings and factors; `i2c`, `sd`, `clamps` all report their devices; the top bar shows clock, climate and WiFi; the grid shows four frames reading 0.00 with OFF badges when nothing is clamped."]},
 ]

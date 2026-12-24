@@ -12,8 +12,8 @@ buses = [{"name": n, "a": list(a), "b": list(b), "c": c} for n, a, b, c in ns["B
 bridges = [{"a": list(a), "b": list(b)} for n, a, b in ns["BRIDGES"]]
 dk = {k: list(v) for k, v in ns["DK"].items() if ":" in k}
 headers = {"J_DK top": [4, 3, 22], "J_DK bottom": [4, 12, 22], "J_SHT41": [23, 18, 4], "J_RTC": [28, 18, 4], "J_SD": [23, 22, 6], "J_BUZ": [30, 22, 3], "J_TFT": [22, 27, 12]}
-terminals = {"J_PWR": [2, 27, 2], "J1": [14, 27, 2], "J2": [16, 27, 2], "J3": [18, 27, 2], "J4": [20, 27, 2]}
-resistors = {"R1 10k": [12, 15, 12, 20], "R2 10k": [12, 22, 12, 26], "R4 1k": [14, 25, 14, 23], "R5 1k": [16, 25, 16, 23], "R6 1k": [18, 25, 18, 23], "R7 1k": [20, 25, 20, 23]}
+terminals = {"J1": [14, 27, 2], "J2": [16, 27, 2], "J3": [18, 27, 2], "J4": [20, 27, 2]}
+resistors = {"R1 10k": [12, 15, 12, 20], "R2 10k": [12, 22, 12, 26], "R8 10k": [10, 17, 10, 20], "R9 10k": [10, 21, 10, 24], "R4 1k": [14, 25, 14, 23], "R5 1k": [16, 25, 16, 23], "R6 1k": [18, 25, 18, 23], "R7 1k": [20, 25, 20, 23]}
 caps = {"C2 104": [14, 22, 15, 22], "C3 104": [16, 22, 17, 22], "C4 104": [18, 22, 19, 22], "C5 104": [20, 22, 21, 22]}
 # modules beside the board: name, header they plug into, size (w,d,h) mm, position offset (x,z) mm from the board centre, colour, lead colours
 modules = [
@@ -138,6 +138,7 @@ for (const [name, [c1, r1, c2, r2]] of Object.entries(D.caps)) {
   label(name, x, BT / 2 + 6, hz(r1) - 1.5, "passives");
 }
 { const e = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 8, 24), mat(0x1f3a8a)); e.position.set((hx(16) + hx(17)) / 2, BT / 2 + 5, hz(20)); G("passives").add(e); label("C1 100uF", (hx(16) + hx(17)) / 2 + 3.5, BT / 2 + 9.5, hz(20), "passives"); }
+{ const e = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 6.5, 20, 32), mat(0x1f3a8a)); e.position.set(hx(6), BT / 2 + 10, hz(19)); G("passives").add(e); label("C6 10000uF", hx(6), BT / 2 + 22, hz(19), "passives"); }
 // ---- underside wires
 function tube(points, radius, m, g) { const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p))); const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(8, points.length * 6), radius, 8, false), m); G(g).add(mesh); }
 for (const b of D.buses) tube([[hx(b.a[0]), -BT / 2 - 0.8, hz(b.a[1])], [hx(b.b[0]), -BT / 2 - 0.8, hz(b.b[1])]], 0.45, mat(0xc9a227, { metalness: .6, roughness: .35 }), "buses");
