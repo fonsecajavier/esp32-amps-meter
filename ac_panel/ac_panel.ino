@@ -170,7 +170,8 @@ void handleLine(String line) {
         if (i == j || (cand[i] == I2C_SDA && cand[j] == I2C_SCL)) continue;
         Wire.end(); Wire.begin(cand[i], cand[j]);
         String f = "I2C answers with SDA on GPIO" + String(cand[i]) + ", SCL on GPIO" + String(cand[j]) + ":";
-        if (scan(f)) { Serial.println(f + "  -> move the wires to 8 (SDA) and 9 (SCL)"); hit = true; }
+        int k = scan(f);
+        if (k > 0 && k <= 8) { Serial.println(f + "  -> move the wires to 8 (SDA) and 9 (SCL)"); hit = true; }   // >8 hits = a stuck line, not devices
       }
       Wire.end(); Wire.begin(I2C_SDA, I2C_SCL);
       if (!hit) Serial.println("I2C: nothing answers on 8/9 or any neighbouring pin pair: check the modules' VCC/GND and the SDA/SCL rows");
