@@ -23,6 +23,14 @@ ac_panel simulator commands (type a line, Enter):
   d 1h 2 5       newest 5 buckets of the 1h level for AC 2 (levels: 1m 1h 4h 12h 24h 30d 360d)
   p              toggle the once-per-second print of the live sample
   s              print the settings
+  sd             SD card status (state, used/total, flush timing, buffers)
+  sdtest         write-timing test: small vs block appends (does the card merge writes?)
+  tail fine 5    last 5 lines of a card file (sec | fine | mid | coarse)
+  flush          write all buffers to the card now
+  wipe           delete all seconds/ and rollup/ files on the card (test data)
+  reboot         flush everything and restart
+  reset          restart WITHOUT flushing (simulates a power cut)
+  i2c            scan the I2C bus (expect 0x44 SHT41, 0x57 + 0x68 DS3231)
   h              show this list again
 
 EOF

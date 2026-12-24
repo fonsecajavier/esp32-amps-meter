@@ -141,7 +141,14 @@ void printHelp() {
     "  d 1h 2 5       newest 5 buckets of the 1h level for AC 2 (levels: 1m 1h 4h 12h 24h 30d 360d)\n"
     "  p              toggle the once-per-second print of the live sample\n"
     "  s              print the settings\n"
-    "  sd / sdtest / flush / tail fine 5 / reboot   SD card status, write test, flush, file tail, restart\n"
+    "  sd             SD card status (state, used/total, flush timing, buffers)\n"
+    "  sdtest         write-timing test: small vs block appends (does the card merge writes?)\n"
+    "  tail fine 5    last 5 lines of a card file (sec | fine | mid | coarse)\n"
+    "  flush          write all buffers to the card now\n"
+    "  wipe           delete all seconds/ and rollup/ files on the card (test data)\n"
+    "  reboot         flush everything and restart\n"
+    "  reset          restart WITHOUT flushing (simulates a power cut)\n"
+    "  i2c            scan the I2C bus (expect 0x44 SHT41, 0x57 + 0x68 DS3231)\n"
     "  h              show this list again\n");
   Serial.setTxTimeoutMs(0);
 }
