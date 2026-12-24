@@ -335,8 +335,9 @@ room/<name>/ac/state           (assumed state, retained)
   non-blocking (`setTxTimeoutMs(0)`): a print with no monitor attached used to stall the
   loop for seconds.
 - Standby (5-10 W, ~0.03 A) is below the 30 A clamp's noise floor (0.22 A): it reads 0 A and
-  shows OFF, by decision (2026-12-24). Detecting it would need a 5 A clamp or an inline
-  metering chip; not planned.
+  shows OFF, by decision (2026-12-24). Detecting it would need a 5 A clamp (which the compressor's 4-7 A would
+  saturate, so it could not double as the running-current sensor) or an inline metering
+  chip (PZEM-004T or similar); not planned.
 - Clamp 1 calibrated against a Kill-A-Watt (fan at max, meters in series): raw 0.86 A vs
   0.73 A reference → factor 0.869 with the RC filter in (0.847 without) saved per clamp (`cal <ac> <f>`, Settings `Cal` row; record in `docs/calibration.md`). Repeat for
   clamps 2-4 and again after the perfboard. Mains here measured 124-125 V.
