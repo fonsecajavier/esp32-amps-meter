@@ -74,8 +74,8 @@ Local logging (SD card), revised 2026-12-24 (supersedes the per-second-only desi
   cluster count can take seconds), never when the menu opens.
 - Budget: ~0.5 GB/year, ~2,000 writes/day; decades on a 32 GB high-endurance card. Wear is
   governed by write count (small rollup writes) and power-loss safety, not bytes.
-- Hold-up hardware is part of the perfboard design (2026-12-24; firmware later): hold-up = ~10,000 µF / 6.3 V (or
-  2x 4,700 µF, 105 °C) across the 5 V bus and GND, fed from the DevKit's 5V pin, which sits
+- Hold-up hardware is part of the perfboard design (2026-12-24; firmware later): hold-up = 10,000 µF 10 V 105 °C
+  low-ESR (16 x 25 mm, ordered 2026-12-24) across the 5 V bus and GND, fed from the DevKit's 5V pin, which sits
   after the DevKit's own USB diode and before its regulator, so no extra diode and no J_PWR
   (the pigtail stays in the DevKit's USB port); plus a 10k/10k divider from the 5 V bus to
   GPIO2. ~30 ms after the supply collapses (C·ΔV/I at ~300 mA): the firmware watches GPIO2

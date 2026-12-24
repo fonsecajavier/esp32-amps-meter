@@ -16,7 +16,7 @@ bridges = [{"name": n, "a": list(a), "b": list(b)} for n, a, b in ns["BRIDGES"]]
 dk = {k: list(v) for k, v in ns["DK"].items() if ":" in k}
 headers = {"J_DK top": [4, 3, 22], "J_DK bottom": [4, 12, 22], "J_SHT41": [23, 18, 4], "J_RTC": [28, 18, 4], "J_SD": [23, 22, 6], "J_BUZ": [30, 22, 3], "J_TFT": [22, 27, 12]}
 terminals = {"J1": [14, 27, 2], "J2": [16, 27, 2], "J3": [18, 27, 2], "J4": [20, 27, 2]}
-parts = {"R1 10k": [12, 15, 12, 20], "R2 10k": [12, 22, 12, 26], "C1 100uF": [16, 20, 17, 20], "C6 10000uF": [5, 19, 7, 19], "R8 10k": [10, 17, 10, 20], "R9 10k": [10, 21, 10, 24],
+parts = {"R1 10k": [12, 15, 12, 20], "R2 10k": [12, 22, 12, 26], "C1 100uF": [16, 20, 17, 20], "C6 10000uF": [4, 19, 7, 19], "R8 10k": [10, 17, 10, 20], "R9 10k": [10, 21, 10, 24],
          "R4 1k": [14, 25, 14, 23], "R5 1k": [16, 25, 16, 23], "R6 1k": [18, 25, 18, 23], "R7 1k": [20, 25, 20, 23],
          "C2 104": [14, 22, 15, 22], "C3 104": [16, 22, 17, 22], "C4 104": [18, 22, 19, 22], "C5 104": [20, 22, 21, 22]}
 
@@ -36,7 +36,7 @@ STEPS = [
             "DevKit in, USB power on: 3.3 V between the 3V3 and GND buses and about 5 V between the 5 V and GND buses, measured at the far ends."]},
   {"id": "holdup", "title": "Hold-up capacitor and VBUS divider (optional)", "side": "top", "parts": ["C6 10000uF", "R8 10k", "R9 10k"], "bridges": ["divider node"],
    "wires": wsel(lambda w: w["a"] in ("C6 + leg", "C6 − leg", "R8 top leg", "divider node (R8 bottom leg)", "R9 bottom leg")),
-   "do": ["Top side: C6 10 000 µF 6.3 V with its + leg at (5,19) and − leg at (7,19); the stripe marks −, and + must go to the 5 V side. R8 10k in column 10, legs at rows 17 and 20; R9 10k in column 10, legs at rows 21 and 24.",
+   "do": ["Top side: C6 10 000 µF 10 V 105 °C (16 x 25 mm, leads 7.5 mm apart) with its + leg at (4,19) and − leg at (7,19); the stripe marks −, and + must go to the 5 V side. R8 10k in column 10, legs at rows 17 and 20; R9 10k in column 10, legs at rows 21 and 24.",
           "Underside: solder bridge (10,20)-(10,21) joins the two resistors into the divider node. Wires: C6 + to the 5 V bus, C6 − to the GND bus, R8's top leg to the 5 V bus, the node to GPIO2 on the DevKit socket (bottom row, column 8), R9's bottom leg to the GND bus.",
           "Optional: nothing later depends on it, and the firmware that uses GPIO2 is not written yet. Skip it and the board works like the breadboard; add it later on the bench, before the board goes in the box (the capacitor's can gets in the way of the iron once installed)."],
    "test": ["Ohms, power off: 5 V bus to GND bus about 20 kΩ (R8 + R9); GPIO2 pin to GND about 10 kΩ. If it reads near 0 Ω the capacitor is in backwards or bridged.",

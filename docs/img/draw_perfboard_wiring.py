@@ -21,8 +21,8 @@ def w(net, a, ha, b, hb, c): W.append((net, a, ha, b, hb, c))
 w("3V3", "DevKit 3V3", DK["T:3V3"], "3V3 bus", (4, 15), RED)
 w("GND", "DevKit GND (top row)", DK["T:GND"], "GND bus", (25, 16), BLK)
 w("5V", "DevKit 5V", DK["5V"], "5 V bus", (24, 14), V5)
-# hold-up: C6 (+ at (5,19), − at (7,19)) across 5 V and GND; R8 (10,17)-(10,20), R9 (10,21)-(10,24), node bridged, to GPIO2
-w("5V", "C6 + leg", (5, 19), "5 V bus", (5, 14), V5)
+# hold-up: C6 10 000 µF 10 V 16x25 mm (+ at (4,19), − at (7,19), 7.5 mm pitch) across 5 V and GND; R8 (10,17)-(10,20), R9 (10,21)-(10,24), node bridged, to GPIO2
+w("5V", "C6 + leg", (4, 19), "5 V bus", (4, 14), V5)
 w("GND", "C6 − leg", (7, 19), "GND bus", (7, 16), BLK)
 w("5V", "R8 top leg", (10, 17), "5 V bus", (10, 14), V5)
 w("VBUS sense", "divider node (R8 bottom leg)", (10, 20), "DevKit GPIO2", DK["2"], "#c2185b")
@@ -76,7 +76,7 @@ for lab, (c, r) in DK.items():
     if ":" in lab: OCC.add((c, r))
 for c0, r0, n in [(23, 18, 4), (28, 18, 4), (23, 22, 6), (30, 22, 3), (22, 27, 12), (14, 27, 2), (16, 27, 2), (18, 27, 2), (20, 27, 2)]:
     for i in range(n): OCC.add((c0 + i, r0))
-for c1, r1, c2, r2 in [(12, 15, 12, 20), (12, 22, 12, 26), (16, 20, 17, 20), (5, 19, 7, 19), (10, 17, 10, 20), (10, 21, 10, 24), (14, 25, 14, 23), (16, 25, 16, 23), (18, 25, 18, 23), (20, 25, 20, 23), (14, 22, 15, 22), (16, 22, 17, 22), (18, 22, 19, 22), (20, 22, 21, 22)]:
+for c1, r1, c2, r2 in [(12, 15, 12, 20), (12, 22, 12, 26), (16, 20, 17, 20), (4, 19, 7, 19), (10, 17, 10, 20), (10, 21, 10, 24), (14, 25, 14, 23), (16, 25, 16, 23), (18, 25, 18, 23), (20, 25, 20, 23), (14, 22, 15, 22), (16, 22, 17, 22), (18, 22, 19, 22), (20, 22, 21, 22)]:
     OCC.add((c1, r1)); OCC.add((c2, r2))
 for n_, a, b, c in BUSES:
     for cc in range(min(a[0], b[0]), max(a[0], b[0]) + 1): OCC.add((cc, a[1]))

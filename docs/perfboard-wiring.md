@@ -32,6 +32,9 @@ The underside drawing `img/08-perfboard-underside.png` is mirrored: column 1 is 
 Hole coordinates are (column, row) as printed on the TOP-view drawing `img/07-perfboard.png`.
 The underside drawing `img/08-perfboard-underside.png` is mirrored: column 1 is on the RIGHT.
 
+Hole coordinates are (column, row) as printed on the TOP-view drawing `img/07-perfboard.png`.
+The underside drawing `img/08-perfboard-underside.png` is mirrored: column 1 is on the RIGHT.
+
 ## Bare bus wires (uninsulated, soldered at each hole they pass)
 
 | Bus | From | To | Colour in drawing |
@@ -58,7 +61,7 @@ The underside drawing `img/08-perfboard-underside.png` is mirrored: column 1 is 
 | 1 | 3V3 | DevKit 3V3 | (4, 3) | 3V3 bus | (4, 15) | insulated |
 | 2 | GND | DevKit GND (top row) | (25, 3) | GND bus | (25, 16) | insulated |
 | 3 | 5V | DevKit 5V | (24, 3) | 5 V bus | (24, 14) | bare, along column 24 |
-| 4 | 5V | C6 + leg | (5, 19) | 5 V bus | (5, 14) | insulated |
+| 4 | 5V | C6 + leg | (4, 19) | 5 V bus | (4, 14) | insulated |
 | 5 | GND | C6 − leg | (7, 19) | GND bus | (7, 16) | bare, along column 7 |
 | 6 | 5V | R8 top leg | (10, 17) | 5 V bus | (10, 14) | insulated |
 | 7 | VBUS sense | divider node (R8 bottom leg) | (10, 20) | DevKit GPIO2 | (8, 12) | insulated |

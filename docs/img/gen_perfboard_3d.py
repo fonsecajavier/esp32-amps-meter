@@ -138,7 +138,7 @@ for (const [name, [c1, r1, c2, r2]] of Object.entries(D.caps)) {
   label(name, x, BT / 2 + 6, hz(r1) - 1.5, "passives");
 }
 { const e = new THREE.Mesh(new THREE.CylinderGeometry(3.2, 3.2, 8, 24), mat(0x1f3a8a)); e.position.set((hx(16) + hx(17)) / 2, BT / 2 + 5, hz(20)); G("passives").add(e); label("C1 100uF", (hx(16) + hx(17)) / 2 + 3.5, BT / 2 + 9.5, hz(20), "passives"); }
-{ const e = new THREE.Mesh(new THREE.CylinderGeometry(6.5, 6.5, 20, 32), mat(0x1f3a8a)); e.position.set(hx(6), BT / 2 + 10, hz(19)); G("passives").add(e); label("C6 10000uF", hx(6), BT / 2 + 22, hz(19), "passives"); }
+{ const e = new THREE.Mesh(new THREE.CylinderGeometry(8, 8, 25, 32), mat(0x1f3a8a)); e.position.set((hx(4) + hx(7)) / 2, BT / 2 + 12.5, hz(19)); G("passives").add(e); label("C6 10000uF", (hx(4) + hx(7)) / 2, BT / 2 + 27, hz(19), "passives"); }
 // ---- underside wires
 function tube(points, radius, m, g) { const curve = new THREE.CatmullRomCurve3(points.map(p => new THREE.Vector3(...p))); const mesh = new THREE.Mesh(new THREE.TubeGeometry(curve, Math.max(8, points.length * 6), radius, 8, false), m); G(g).add(mesh); }
 for (const b of D.buses) tube([[hx(b.a[0]), -BT / 2 - 0.8, hz(b.a[1])], [hx(b.b[0]), -BT / 2 - 0.8, hz(b.b[1])]], 0.45, mat(0xc9a227, { metalness: .6, roughness: .35 }), "buses");

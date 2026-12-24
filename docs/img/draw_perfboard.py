@@ -8,7 +8,7 @@ COLS, ROWS = 34, 28
 W, H = C0 + COLS * P + 420, R0 + ROWS * P + 150
 svg = []
 def add(s): svg.append(s)
-def X(c): return C0 + (c - 1) * P
+def X(c): return C0 + (c - 1) * P   # c may be fractional for centring a part between holes
 def Y(r): return R0 + (r - 1) * P
 def text(x, y, s, size=12, anchor="start", weight="normal", fill="#222", rot=None):
     t = f' transform="rotate({rot} {x} {y})"' if rot else ""
@@ -78,11 +78,11 @@ line(X(4), Y(15), X(4), Y(3), RED, 3); line(X(25), Y(16), X(25), Y(3), BLK, 3)  
 # half-scale copy of the 5 V so the firmware can flush and halt in time.
 line(X(24), Y(14), X(24), Y(3), V5, 3); line(X(2), Y(14), X(24), Y(14), V5, 3)
 text(X(6), Y(14) - 6, "5 V bus (pink): from the DevKit 5V pin (col 24); hold-up + WS2812 later", 9, "start", "normal", V5)
-# C6: 10,000 µF electrolytic, legs 5 mm apart at (5,19) + and (7,19) −, can ~13 mm
-add(f'<circle cx="{X(6)}" cy="{Y(19)}" r="{2.6 * P}" fill="#1f3a8a" stroke="#0b1f4d" stroke-width="1.5" opacity="0.9"/>')
-add(f'<rect x="{X(7) - 4}" y="{Y(19) - 2.6 * P}" width="8" height="{5.2 * P}" fill="#ddd" opacity="0.8"/>')
-text(X(6), Y(19) + 4, "C6", 10, "middle", "bold", "#fff"); text(X(6), Y(22) + 12, "10 000 µF 6.3 V: + at (5,19), − (stripe) at (7,19)", 8, "middle", "bold", "#1f3a8a")
-line(X(5), Y(19), X(5), Y(14), V5, 2, 0.6); line(X(7), Y(19), X(7), Y(16), BLK, 2, 0.6)
+# C6: 10,000 µF 10 V 105 °C, 16 x 25 mm, leads 7.5 mm apart: + at (4,19), − at (7,19)
+add(f'<circle cx="{X(5.5)}" cy="{Y(19)}" r="{3.15 * P}" fill="#1f3a8a" stroke="#0b1f4d" stroke-width="1.5" opacity="0.9"/>')
+add(f'<rect x="{X(7.5) - 4}" y="{Y(19) - 3.15 * P}" width="8" height="{6.3 * P}" fill="#ddd" opacity="0.8"/>')
+text(X(5.5), Y(19) + 4, "C6", 10, "middle", "bold", "#fff"); text(X(5.5), Y(22) + 16, "10 000 µF 10 V 105°C, 16x25 mm: + at (4,19), − (stripe) at (7,19)", 8, "middle", "bold", "#1f3a8a")
+line(X(4), Y(19), X(4), Y(14), V5, 2, 0.6); line(X(7), Y(19), X(7), Y(16), BLK, 2, 0.6)
 # R8 / R9: 10k divider, node at (10,20)-(10,21) bridged, to GPIO2
 resistor(10, 17, 10, 20, ""); text(X(10) + 8, Y(18) + 3, "R8 10k", 8, "start", "bold")
 resistor(10, 21, 10, 24, ""); text(X(10) + 8, Y(23) + 3, "R9 10k", 8, "start", "bold")
