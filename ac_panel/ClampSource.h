@@ -12,8 +12,8 @@
 
 static const int CLAMP_PINS[AC_COUNT] = { 4, 5, 6, 7 };   // ADC1 only: ADC2 dies when WiFi is on
 #define CLAMP_AMPS_PER_VOLT 30.0f     // SCT-013-030: 1 V RMS at 30 A
-#define NOISE_RMS_AMPS      0.16f     // no-load reading on the breadboard; subtracted in quadrature
-#define NOISE_FLOOR_AMPS    0.08f     // below this, report 0
+#define NOISE_RMS_AMPS      0.22f     // no-load reading (7.2 mV rms x 30 A/V, 2026-12-24, filter in); subtracted in quadrature
+#define NOISE_FLOOR_AMPS    0.10f     // below this, report 0 (dead band around the noise level)
 #define MIDRAIL_MIN_MV      1200      // channel mean outside this band = not connected
 #define MIDRAIL_MAX_MV      2100
 
@@ -51,7 +51,7 @@ private:
   volatile bool ready = false;
   float amps[AC_COUNT] = {0}, meanMv[AC_COUNT] = {0}, rmsMv[AC_COUNT] = {0};
   uint32_t count[AC_COUNT] = {0};
-  bool connected[AC_COUNT] = {false};
+  bool connected[AC_COUNT] = {false}, pendingOn[AC_COUNT] = {false};
   uint32_t baseEpoch = 0; unsigned long baseMs = 0;
   float cal[AC_COUNT] = {1, 1, 1, 1};
 
@@ -77,6 +77,11 @@ private:
           float a = rms / 1000.0f * CLAMP_AMPS_PER_VOLT;
           a = a > NOISE_RMS_AMPS ? sqrtf(a * a - NOISE_RMS_AMPS * NOISE_RMS_AMPS) : 0;
           if (a < NOISE_FLOOR_AMPS || !connected[i]) a = 0;
+          // Turn-on debounce: from 0, current must be present for two consecutive seconds
+          // before it is reported. A real start-up lasts far longer; a one-second glitch
+          // (mains transient, radio burst) never reaches the history.
+          if (amps[i] == 0 && a > 0 && !pendingOn[i]) { pendingOn[i] = true; a = 0; }
+          else pendingOn[i] = false;
           amps[i] = a;
           sum[i] = sumsq[i] = 0; n[i] = 0;
         }
