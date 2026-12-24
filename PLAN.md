@@ -47,14 +47,19 @@ Firmware design:
 
 Local logging (SD card), revised 2026-12-24 (supersedes the per-second-only design):
 - Files: `seconds/YYYY-MM/YYYY-MM-DD.csv` (one line per second: epoch, A1..A4, tempC, RH;
-  write-only, the UI never reads it) and `rollup/YYYY-MM.csv` (one line per closed
-  bucket, all levels in one file: epoch, level, n, min/avg/max x4; what the charts load).
-  Header per file, UTC epoch, amps.
+  write-only, the UI never reads it) and the rollups in three tiers so each level loads
+  from a small file tail: `rollup/fine-YYYY-MM.csv` (1h/4h/12h levels), `rollup/mid-YYYY-MM.csv`
+  (24h level), `rollup/coarse.csv` (30d/360d, kept forever). One line per closed bucket:
+  epoch, level, n, min/avg/max x4. Header per file, UTC epoch, amps. Implemented in
+  `ac_panel/Store.h` (2026-12-24, verified with the simulator: closed buckets reload
+  exactly, open buckets rebuild from the finer level, a reset without flush replays the
+  per-second tail; boot load ~1.3 s).
 - Writing: per-stream RAM buffers. Seconds flush at 4 KB (~70 s). Rollups flush every
-  2 min carrying every level's new lines in one write. Seconds first, then rollups; flush
+  2 min, one write per tier. Seconds first, then rollups; flush
   and close each time; never rewrite a file. OTA and `reboot` flush everything first.
-- Boot: mount (on failure keep running, retry each minute, never auto-format); load each
-  level's closed buckets from the rollup tail; rebuild every open bucket from the next
+- Boot: mount (on failure keep running, retry each minute, never auto-format); find the
+  newest files by name (never from the clock: the RTC may be absent); load each level's
+  closed buckets from the rollup tails; rebuild every open bucket from the next
   finer level; replay the seconds log from the newest rollup line through
   `History::add()`. Exact to within the last minute after a power cut.
 - Rotation: seconds older than 24 months deleted by month folder, at boot and month
