@@ -118,8 +118,10 @@ Perfboard placement proposal: `docs/img/07-perfboard.png` (7 x 9 cm: DevKit sock
 the hold-up parts (not used: the USB-C pigtail plugs straight into the DevKit's USB port,
 carrying power, uploads and the serial console through the panel), clamp front end with four KF128 2.54 mm screw terminals for the jack leads (one end soldered to the lugs, twisted pair, tinned end screwed in), and female
 headers for the SHT41, DS3231, SD reader, buzzer and the TFT ribbon; the modules
-themselves sit on standoffs in the box). Underside wiring, hole to hole, with a mirrored
-drawing: `docs/perfboard-wiring.md`.
+themselves sit on standoffs in the box). Each clamp channel has a 1 kΩ + 100 nF low-pass
+(tip → 1k → GPIO, cap to GND; added 2026-12-24 after the breadboard test halved the idle
+noise). Underside wiring, hole to hole, with a mirrored drawing: `docs/perfboard-wiring.md`.
+Step-by-step soldering guide with a test per step: `docs/perfboard-build.html`.
 
 Inside (see `docs/img/04-mounting-options.png`): snap-in adhesive standoffs (3 mm pin, on
 order) hold the perfboard and the buzzer module to the box bottom; the TFT module hangs from

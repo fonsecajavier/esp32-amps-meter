@@ -20,7 +20,10 @@ dk = {k: list(v) for k, v in ns["DK"].items() if ":" in k}
 parts = {  # top-side parts for the top view: label, holes
   "headers": [["J_DK top", 4, 3, 22], ["J_DK bottom", 4, 12, 22], ["J_SHT41", 23, 18, 4], ["J_RTC", 28, 18, 4], ["J_SD", 23, 22, 6], ["J_BUZ", 30, 22, 3], ["J_TFT", 22, 27, 12]],
   "terminals": [["J_PWR", 2, 27, 2], ["J1", 14, 27, 2], ["J2", 16, 27, 2], ["J3", 18, 27, 2], ["J4", 20, 27, 2]],
-  "parts": [["R1 10k", 12, 15, 12, 20], ["R2 10k", 12, 22, 12, 26], ["C1 100µF", 16, 20, 17, 20]],
+  "parts": [["R1 10k", 12, 15, 12, 20], ["R2 10k", 12, 22, 12, 26], ["C1 100µF", 16, 20, 17, 20],
+            ["R4 1k", 14, 25, 14, 23], ["R5 1k", 16, 25, 16, 23], ["R6 1k", 18, 25, 18, 23], ["R7 1k", 20, 25, 20, 23],
+            ["C2 104", 14, 22, 15, 22], ["C3 104", 16, 22, 17, 22], ["C4 104", 18, 22, 19, 22], ["C5 104", 20, 22, 21, 22]],
+  "bridges": [[14, 22, 14, 23], [16, 22, 16, 23], [18, 22, 18, 23], [20, 22, 20, 23]],
 }
 data = json.dumps({"wires": wires, "buses": buses, "dk": dk, "parts": parts, "cols": 34, "rows": 28})
 
@@ -99,6 +102,7 @@ function draw() {
   if (showParts) {
     for (const [name, c, r, n] of D.parts.headers) { const x1 = Math.min(X(c), X(c + n - 1)); svg.appendChild(el("rect", { x: x1 - P / 2, y: Y(r) - P / 2, width: n * P, height: P, rx: 2, fill: "none", stroke: "var(--fg)", "stroke-width": 1, "stroke-dasharray": "3,2", opacity: .7 })); svg.appendChild(el("text", { x: x1 - P / 2, y: Y(r) - P / 2 - 3, class: "lbl" }, name)); }
     for (const [name, c, r, n] of D.parts.terminals) { const x1 = Math.min(X(c), X(c + n - 1)); svg.appendChild(el("rect", { x: x1 - P / 2, y: Y(r) - P / 2 - 4, width: n * P, height: P + 8, rx: 3, fill: "none", stroke: "#2e8b57", "stroke-width": 1.2, opacity: .8 })); svg.appendChild(el("text", { x: x1 - P / 2, y: Y(r) + P + 4, class: "lbl" }, name)); }
+    for (const [c1, r1, c2, r2] of (D.parts.bridges || [])) svg.appendChild(el("line", { x1: X(c1), y1: Y(r1), x2: X(c2), y2: Y(r2), stroke: "#aaa", "stroke-width": 7, "stroke-linecap": "round", opacity: .8 }));
     for (const [name, c1, r1, c2, r2] of D.parts.parts) { svg.appendChild(el("line", { x1: X(c1), y1: Y(r1), x2: X(c2), y2: Y(r2), stroke: "#8a7a55", "stroke-width": 4, opacity: .7 })); svg.appendChild(el("text", { x: X(c1) + 8, y: (Y(r1) + Y(r2)) / 2 + 3, class: "lbl" }, name)); }
   }
   for (const k in D.dk) { const [c, r] = D.dk[k]; svg.appendChild(el("rect", { x: X(c) - 4, y: Y(r) - 4, width: 8, height: 8, fill: "var(--fg)", opacity: .75 })); if (showParts) svg.appendChild(el("text", { x: X(c), y: Y(r) + (r < 8 ? -7 : 14), class: "lbl", "text-anchor": "middle", "font-size": 7 }, k.slice(2))); }

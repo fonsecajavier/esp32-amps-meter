@@ -29,9 +29,14 @@ w("mid-rail", "R2 top leg", (12, 22), "mid-rail bus", (12, 21), YEL)
 w("GND", "R2 bottom leg", (12, 26), "GND bus", (11, 16), BLK)
 w("mid-rail", "C1 + leg", (16, 20), "mid-rail bus", (16, 21), YEL)
 w("GND", "C1 − leg", (17, 20), "GND bus", (17, 16), BLK)
+# per channel: tip terminal -> R (1k, legs at rows 25 and 23) -> node (row 23) -> GPIO;
+# C (100 nF) legs at (tc,22) and (tc+1,22); (tc,22)-(tc,23) is a solder bridge; (tc+1,22) -> GND bus
 for k, (tc, col, gp) in enumerate([(14, GRN, "4"), (16, BLU, "5"), (18, ORG, "6"), (20, PUR, "7")]):
-    w("clamp %d tip" % (k + 1), "J%d tip" % (k + 1), (tc, 27), "DevKit GPIO" + gp, DK["T:" + gp], col)
+    w("clamp %d tip" % (k + 1), "J%d tip" % (k + 1), (tc, 27), "R%d bottom leg (1k)" % (k + 4), (tc, 25), col)
+    w("clamp %d tip" % (k + 1), "filter node (R%d top leg)" % (k + 4), (tc, 23), "DevKit GPIO" + gp, DK["T:" + gp], col)
+    w("GND", "C%d − leg" % (k + 2), (tc + 1, 22), "GND bus", (tc + 1, 16), BLK)
     w("mid-rail", "J%d sleeve" % (k + 1), (tc + 1, 27), "mid-rail bus", (tc + 1, 21), YEL)
+BRIDGES = [("filter node %d" % (k + 1), (tc, 22), (tc, 23)) for k, tc in enumerate([14, 16, 18, 20])]
 # I2C headers (row 18): J_SHT41 cols 23-26, J_RTC cols 28-31: 3V3 GND SDA SCL
 for name, c0 in (("J_SHT41", 23), ("J_RTC", 28)):
     w("3V3", name + " 3V3", (c0, 18), "3V3 bus", (c0, 15), RED)
@@ -65,6 +70,9 @@ print("The underside drawing `img/08-perfboard-underside.png` is mirrored: colum
 print("## Bare bus wires (uninsulated, soldered at each hole they pass)\n")
 print("| Bus | From | To | Colour in drawing |\n|---|---|---|---|")
 for n, a, b, c in BUSES: print(f"| {n} | {a} | {b} | {'red' if c==RED else 'black' if c==BLK else 'yellow' if c==YEL else 'pink'} |")
+print("\n## Solder bridges (adjacent pads joined with a blob)\n")
+print("| Where | Pads |\n|---|---|")
+for n, a, b in BRIDGES: print(f"| {n}: capacitor leg to the resistor/GPIO node | {a} – {b} |")
 print("\n## Insulated wires, one per line\n")
 print("| # | Net | From | at (col,row) | To | at (col,row) |\n|---|---|---|---|---|---|")
 for i, (net, a, ha, b, hb, c) in enumerate(W, 1): print(f"| {i} | {net} | {a} | {ha} | {b} | {hb} |")
@@ -90,6 +98,8 @@ for lab, (c, r) in DK.items():
 for n, a, b, c in BUSES:
     add(f'<line x1="{X(a[0])}" y1="{Y(a[1])}" x2="{X(b[0])}" y2="{Y(b[1])}" stroke="{c}" stroke-width="5" opacity="0.9" stroke-linecap="round"/>')
     text(X(b[0]) - 10 if b[0] > 20 else X(a[0]) + 10, Y(a[1]) - 7, n, 9, "end" if b[0] > 20 else "start", "bold", c)
+for n, a, b in BRIDGES:
+    add(f'<line x1="{X(a[0])}" y1="{Y(a[1])}" x2="{X(b[0])}" y2="{Y(b[1])}" stroke="#aaa" stroke-width="7" stroke-linecap="round"/>')
 for i, (net, a, ha, b, hb, c) in enumerate(W, 1):
     x1, y1, x2, y2 = X(ha[0]), Y(ha[1]), X(hb[0]), Y(hb[1])
     add(f'<line x1="{x1}" y1="{y1}" x2="{x2}" y2="{y2}" stroke="{c}" stroke-width="2.4" opacity="0.75" stroke-linecap="round"/>')

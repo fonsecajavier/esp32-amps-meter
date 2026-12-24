@@ -84,7 +84,8 @@ text(X(4), Y(23) + 2, "10k/10k divider to GPIO2", 9, "start", "normal", "#b26a00
 
 # ---------------------------------------------------------------- clamp front end
 resistor(12, 15, 12, 20, "R1 10k")
-resistor(12, 22, 12, 26, "R2 10k → GND")
+resistor(12, 22, 12, 26, "")
+text(X(12) - 8, Y(24) + 3, "R2 10k", 9, "end", "bold")
 line(X(12), Y(26), X(13), Y(26), BLK, 2); line(X(13), Y(26), X(13), Y(16), BLK, 2)   # R2 bottom to the GND bus
 rect(X(16) - 9, Y(19) - 9, 18, 18, "#1f3a8a", "#0b1f4d", 1); text(X(16), Y(19) + 4, "C1", 8, "middle", "bold", "#fff")
 text(X(16) + 12, Y(19) + 4, "100 µF, + to mid-rail, − to GND", 8, "start")
@@ -93,9 +94,16 @@ line(X(16), Y(19), X(16), Y(21), YEL, 2); line(X(17), Y(19), X(17), Y(16), BLK, 
 for k, (c, col, gp) in enumerate([(14, GRN, "4"), (16, BLU, "5"), (18, ORG, "6"), (20, PUR, "7")]):
     terminal(c, 27, 2, ["tip", "slv"], "")
     line(X(c + 1), Y(27), X(c + 1), Y(21), YEL, 2)                 # sleeve to mid-rail
-    line(X(c), Y(27), X(c), Y(24), col, 2); text(X(c), Y(24) - 4, "→" + gp, 9, "middle", "bold", col)
-text(X(14) - P / 2, Y(28) + 10, "J1..J4: 2-pin screw terminals (KF128, 2.54 mm); twisted-pair leads from the panel jacks", 10, "start", "bold", "#333")
-text(X(18), Y(17) + 4, "clamp front end", 10, "start", "bold", "#333")
+    # RC filter per channel: tip -> R (1k, rows 25-23) -> node (row 23) -> GPIO; C (100 nF) node -> GND
+    line(X(c), Y(27), X(c), Y(25), col, 2)                         # tip terminal to the resistor
+    resistor(c, 25, c, 23, "")
+    text(X(c) + 8, Y(24) + 3, "1k", 8, "start", "bold")
+    rect(X(c) - 5, Y(22) - 5, 10, 10, "#e8b04a", "#8a6a1a", 1, 2); text(X(c) + 8, Y(22) + 3, "104", 7, "start", "bold")
+    line(X(c), Y(22), X(c + 1), Y(22), "#8a6a1a", 2)               # cap: (c,22) to (c+1,22)
+    line(X(c + 1), Y(22), X(c + 1), Y(16), BLK, 1.5, 0.6)           # cap GND leg to the GND bus
+    add(f'<circle cx="{X(c)}" cy="{Y(23)}" r="4" fill="{col}" stroke="#222"/>'); text(X(c) + 8, Y(23) + 3, "→" + gp, 8, "start", "bold", col)   # node: underside wire to the GPIO
+text(X(14) - P / 2, Y(28) + 10, "J1..J4: 2-pin screw terminals (KF128, 2.54 mm); tip -> 1k -> GPIO, 100 nF node to GND; sleeve -> mid-rail", 10, "start", "bold", "#333")
+text(X(18), Y(17) + 4, "clamp front end + RC filters", 10, "start", "bold", "#333")
 
 # ---------------------------------------------------------------- connectors for the off-board modules
 header(23, 18, 4, ["3V3", "GND", "SDA", "SCL"], "J_SHT41", "#2e7d32")
@@ -119,8 +127,8 @@ notes = [("Perfboard proposal (7 x 9 cm)", 15, "bold"),
          ("  WS2812 later); J_PWR stays empty. Only if the hold-up parts", 11, ""),
          ("  are built does power enter at J_PWR and feed the 5V pin.", 11, ""),
          ("• Clamp front end: R1, R2, C1, mid-rail, 4 tip/sleeve", 11, ""),
-         ("  KF128 2.54 mm screw terminals; jack leads (one end", 11, ""),
-         ("  soldered to the lugs, twisted pair) screw in.", 11, ""),
+         ("  KF128 2.54 mm screw terminals; per channel a 1k + 100 nF", 11, ""),
+         ("  low-pass (tip -> 1k -> GPIO, cap to GND): cuts SPI/WiFi hash.", 11, ""),
          ("• Female headers for every off-board module: SHT41,", 11, ""),
          ("  DS3231, SD reader, buzzer, TFT ribbon.", 11, ""),
          ("", 6, ""),
