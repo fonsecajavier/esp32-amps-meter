@@ -45,38 +45,31 @@ Firmware design:
   power; inverter minisplits have PF ~0.9–0.98 so the error is small and consistent.
   Optional later: add a ZMPT101B voltage sensor for real power.
 
-Local logging (SD card):
-- What: one CSV line per sample interval (5 s to start): epoch, I1..I4 (A), temperature,
-  humidity. ~60 bytes/line, ~1 MB/day, ~365 MB/year.
-- Files: `/log/YYYY-MM/YYYY-MM-DD.csv`, append-only, one header line per file. Date from
-  the DS3231 (synced to NTP when WiFi is up), so rotation is right even offline.
-- Wear: flash is rated in erase cycles per block (~1,000 for cheap cards, 3,000-10,000
-  for high-endurance ones) and the card's controller spreads writes over every block, so
-  a 32 GB card is good for tens of terabytes written (TBW). This log writes under 1 GB a
-  year, so wear is a non-issue if writes are batched; what actually kills cards here is
-  a power cut mid-write corrupting the filesystem. Rules: buffer lines in RAM (PSRAM) and append in 4 KB blocks
-  (a multiple of the 512 B sector, ~68 samples, ~6 min at 5 s), or after 10 minutes at
-  most; never rewrite or edit a file; flush and close after every append; tolerate a torn
-  last line when reading. Sector-aligned appends avoid rewriting a partial sector each
-  time and cut the FAT/directory updates to one per block. Format the card with 32 or
-  64 KB clusters so the FAT is touched a few dozen times per daily file. Use a 32 GB
-  "high endurance" (dashcam) card: the spare capacity is wear budget.
-- Rotation: keep 24 months, delete older month folders at boot and at month change.
-- Role: the Pi gets live data via MQTT; the card is the record that survives WiFi/broker
-  outages. Later: backfill publish of intervals the broker missed. Not in phase 1.
-- Failure handling: if `SD.begin` fails, log to serial/TFT, keep publishing, retry every
-  minute. A missing card must never stop the monitor. Never auto-format on mount failure
-  (the SD library offers it): alert on the TFT and MQTT instead.
-- Corruption defences, in layers: (1) the write pattern above; (2) reader skips a torn
-  last line, rotation deletes whole folders, never edits files; (3) **deferred, not
-  before the perfboard build (decided 2026-11-11)**: hold-up on the perfboard, where 5 V
-  arrives: Schottky diode in series, ~10,000 µF / 6.3 V across
-  (t = C·ΔV/I: ~47 ms at 150 mA with 0.7 V headroom, enough to finish a 4 KB append),
-  and a 10k/10k divider from 5 V to GPIO2 so the firmware skips starting a write below
-  ~4.6 V. Requires feeding the board via the 5V pin, not the DevKit's USB port;
-  (4) a card with power-loss protection (industrial / high-endurance); never pull the
-  card while powered; (5) the Pi holds every reading via MQTT/HA, so the card is a local
-  copy, not the only copy.
+Local logging (SD card), revised 2026-12-24 (supersedes the per-second-only design):
+- Files: `seconds/YYYY-MM/YYYY-MM-DD.csv` (one line per second: epoch, A1..A4, tempC, RH;
+  write-only, the UI never reads it) and `rollup/YYYY-MM.csv` (one line per closed
+  bucket, all levels in one file: epoch, level, n, min/avg/max x4; what the charts load).
+  Header per file, UTC epoch, amps.
+- Writing: per-stream RAM buffers. Seconds flush at 4 KB (~70 s). Rollups flush every
+  2 min carrying every level's new lines in one write. Seconds first, then rollups; flush
+  and close each time; never rewrite a file. OTA and `reboot` flush everything first.
+- Boot: mount (on failure keep running, retry each minute, never auto-format); load each
+  level's closed buckets from the rollup tail; rebuild every open bucket from the next
+  finer level; replay the seconds log from the newest rollup line through
+  `History::add()`. Exact to within the last minute after a power cut.
+- Rotation: seconds older than 24 months deleted by month folder, at boot and month
+  change, only when the clock is trusted (RTC not lost power, or NTP synced). Rollups
+  kept forever (~70 MB/year).
+- Health: time every flush, learn the card's baseline; `SD slow` (amber) in the top bar
+  after repeated flushes > 10x baseline; `SD` (red) + one buzzer chirp on mount/write
+  failure; both published over MQTT. `sdtest` serial command: small-write vs block-write
+  timing to judge a card's controller.
+- Settings menu: an info row `SD card` showing used / total (e.g. `1.2 / 29.7 GB`) and
+  the state; free space is computed at boot and after each rollup flush (FAT32 free-
+  cluster count can take seconds), never when the menu opens.
+- Budget: ~0.5 GB/year, ~2,000 writes/day; decades on a 32 GB high-endurance card. Wear is
+  governed by write count (small rollup writes) and power-loss safety, not bytes.
+- Deferred to the perfboard phase: hold-up (Schottky + ~10,000 µF + VBUS divider on GPIO2).
 
 ### Room nodes — ESP32-C3 (x4), one per minisplit room
 
