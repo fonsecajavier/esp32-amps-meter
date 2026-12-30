@@ -101,6 +101,7 @@ void powerFail(bool drill) {
   unsigned long tChirp = millis();
   bool ok = store.flushAll();
   unsigned long tFlush = millis();
+  setCpuFrequencyMhz(80);                    // data is safe: cut the draw for the sounds and the halt
   if (ok) input.savedBeeps(); else input.saveFailedTone();
   unsigned long tBeep = millis();
   Serial.setTxTimeoutMs(50);
@@ -111,7 +112,7 @@ void powerFail(bool drill) {
   unsigned long good = 0;
   while (true) {
     delay(10);
-    if (clamps.vbusVolts() > VBUS_RECOVER || drill) { if (!good) good = millis(); if (millis() - good > 500) ESP.restart(); }
+    if (clamps.vbusVolts() > VBUS_RECOVER || drill) { if (!good) good = millis(); if (millis() - good > (drill ? 2500 : 500)) ESP.restart(); }   // drill: a pause before the boot melody
     else good = 0;
   }
 }

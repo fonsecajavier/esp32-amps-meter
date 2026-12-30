@@ -49,9 +49,9 @@ public:
   // non-blocking beep()/update() pair above would never end the tone.
   void bootSound()     { note(1047, 80); note(1319, 80); note(1568, 120); }
   // Power-fail sounds: gapless tones, and they play even with the buzzer setting off (safety alert).
-  void powerFailChirp() { tone(2000, 10); tone(1500, 10); tone(1000, 10); }   // 30 ms falling: "going down"
-  void savedBeeps()     { tone(1568, 40); delay(40); tone(1568, 40); }        // two short: data on the card
-  void saveFailedTone() { tone(400, 150); }                                   // one long low: the write failed
+  void powerFailChirp() { tone(2700, 30); }                                  // one sharp high tick: "going down" (2.7 kHz = the buzzer's loudest)
+  void savedBeeps()     { tone(1047, 60); delay(40); tone(1568, 100); }      // rising "ta-DA": data on the card
+  void saveFailedTone() { tone(300, 300); }                                  // one long low buzz: the write failed
   void tone(int hz, int ms) { ledcChangeFrequency(BUZZER, hz, 10); ledcWrite(BUZZER, 1023 - 25); delay(ms); ledcWrite(BUZZER, 1023); buzzEnd = 0; }
   void otaStartSound() { note(1800, 50); note(1800, 50); note(1800, 50); }
   void otaDoneSound()  { note(1568, 80); note(2093, 250); }
