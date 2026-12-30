@@ -85,7 +85,7 @@ Local logging (SD card), revised 2026-12-24 (supersedes the per-second-only desi
   only if GPIO2 reads 4.3-5.6 V (divider fitted), so the bench board stays unaffected. Two
   10 ms reads below 4.6 V run the sequence: backlight off + WiFi disconnect (5 ms), a 30 ms
   high tick (2.7 kHz), flush all buffers (15-30 ms), CPU down to 80 MHz, then a rising
-  "ta-DA" if the write succeeded or one long low buzz if not (200 ms), then halt; power back
+  octave "ta-DA" (D6 to D7, off the boot melody) if the write succeeded or one long low buzz if not (220 ms), then halt; power back
   above 4.8 V for 500 ms restarts (2.5 s in a drill, so the boot melody is clearly separate).
   ~250 ms in all, of which the data-critical part is the first 65 ms. Energy: one capacitor holds
   ~34 mJ between 4.6 V and the regulator's dropout, enough for the critical part at ~0.5 W
