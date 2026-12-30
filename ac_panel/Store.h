@@ -86,7 +86,7 @@ public:
   }
 
   // Everything to disk now (OTA, reboot, the cap).
-  void flushAll() { flushSeconds(); for (int t = 0; t < 3; t++) flushRollup(t); }
+  bool flushAll() { bool ok = flushSeconds(); for (int t = 0; t < 3; t++) ok = flushRollup(t) && ok; return ok; }
 
   // ---------------------------------------------------------------- diagnostics
   void printStatus(Print& out) {
@@ -211,8 +211,8 @@ private:
     if (baselineMs > 5 && dt > baselineMs * 10) { if (++slowEvents >= 2 && state == SD_OK) state = SD_SLOW; }
     return true;
   }
-  void flushSeconds() { if (state == SD_OK || state == SD_SLOW) append(secFile, secBuf); }
-  void flushRollup(int t) { if (state == SD_OK || state == SD_SLOW) append(rollFile[t], rollBuf[t]); }
+  bool flushSeconds() { return (state == SD_OK || state == SD_SLOW) ? append(secFile, secBuf) : true; }
+  bool flushRollup(int t) { return (state == SD_OK || state == SD_SLOW) ? append(rollFile[t], rollBuf[t]) : true; }
 
   void refreshSpace() { if (state == SD_OK || state == SD_SLOW) { totalBytes = SD.totalBytes(); usedBytes = SD.usedBytes(); } }
 

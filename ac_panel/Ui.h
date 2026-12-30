@@ -61,6 +61,8 @@ public:
     flush();
   }
 
+  void backlight(bool on) { digitalWrite(TFT_BL, on ? HIGH : LOW); }
+
   // Redraw everything from the history. Call at most a few times per second.
   void drawGrid(const History& h, int level, const Status& st, int selected) {
     canvas.fillScreen(C_BG);

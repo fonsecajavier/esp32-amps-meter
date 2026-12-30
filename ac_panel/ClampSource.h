@@ -16,6 +16,7 @@ static const int CLAMP_PINS[AC_COUNT] = { 4, 5, 6, 7 };   // ADC1 only: ADC2 die
 #define NOISE_FLOOR_AMPS    0.10f     // below this, report 0 (dead band around the noise level)
 #define MIDRAIL_MIN_MV      1200      // channel mean outside this band = not connected
 #define MIDRAIL_MAX_MV      2100
+#define VBUS_PIN            2         // 10k/10k divider from the 5 V bus (hold-up): reads VBUS/2. Floats if not fitted.
 
 class ClampSource : public PowerSource {
 public:
@@ -23,11 +24,15 @@ public:
     analogReadResolution(12);
     for (int i = 0; i < AC_COUNT; i++) analogSetPinAttenuation(CLAMP_PINS[i], ADC_11db);   // 0..~3.1 V
     for (int i = 0; i < AC_COUNT; i++) pinMode(CLAMP_PINS[i], INPUT);                      // no pull-up: it would shift the mid-rail
+    analogSetPinAttenuation(VBUS_PIN, ADC_11db); pinMode(VBUS_PIN, INPUT);
     xTaskCreatePinnedToCore(taskEntry, "clamps", 4096, this, 1, nullptr, 0);
   }
 
   // Per-channel calibration factors (from Settings): reported amps = measured x cal.
   void setCalibration(const float* c) { for (int i = 0; i < AC_COUNT; i++) cal[i] = c[i]; }
+
+  // Supply voltage from the divider on GPIO2, refreshed every sampling round (~every ms).
+  float vbusVolts() const { return vbusMv * 2 / 1000.0f; }
 
   // The time stamped on the samples. Set from the RTC; advances by itself in between.
   void setEpoch(uint32_t epoch) { baseEpoch = epoch; baseMs = millis(); }
@@ -53,6 +58,7 @@ private:
   uint32_t count[AC_COUNT] = {0};
   bool connected[AC_COUNT] = {false}, pendingOn[AC_COUNT] = {false};
   uint32_t baseEpoch = 0; unsigned long baseMs = 0;
+  volatile uint16_t vbusMv = 0;
   float cal[AC_COUNT] = {1, 1, 1, 1};
 
   static void taskEntry(void* self) { ((ClampSource*)self)->run(); }
@@ -66,6 +72,7 @@ private:
         float v = analogReadMilliVolts(CLAMP_PINS[i]);    // (reading twice per switch was tried: no change)
         sum[i] += v; sumsq[i] += v * v; n[i]++;
       }
+      vbusMv = analogReadMilliVolts(VBUS_PIN);
       if (millis() - windowStart >= 1000) {
         windowStart += 1000;
         for (int i = 0; i < AC_COUNT; i++) {

@@ -21,10 +21,12 @@
 //   i2c              scan the I2C bus (0x44 SHT41, 0x57/0x68 DS3231)
 //   src clamp|sim    switch the data source (also a Settings row); clamps: per-channel ADC status
 //   cal <ac> <f>     per-clamp calibration factor (reference amps / raw amps), saved in NVS
+//   vbus             supply voltage seen on GPIO2 (hold-up divider); pf: power-fail drill (sequence + timings, then restart)
 #include <Wire.h>
 #include <RTClib.h>
 #include <Adafruit_SHT4x.h>
 #include <WiFi.h>
+#include <esp_wifi.h>
 #include <time.h>
 #if __has_include("secrets.h")
   #include "secrets.h"          // WIFI_SSID / WIFI_PASS for the status bar (and NTP later)
@@ -80,6 +82,49 @@ bool setEditing = false;   // SETTINGS: turning changes the voltage
 bool needDraw = true;
 bool otaStarted = false;   // ArduinoOTA.begin() needs WiFi up, so it is called on the first connect
 
+// Power-fail handling (hold-up capacitor on the 5 V bus, 10k/10k divider to GPIO2).
+// Armed only when the divider is fitted: at boot GPIO2 must read a plausible half of 5 V.
+#define VBUS_ARM_MIN   4.3f    // V: divider present and supply healthy
+#define VBUS_ARM_MAX   5.6f
+#define VBUS_FAIL      4.6f    // V: below this for 2 consecutive 10 ms reads = the supply is going
+#define VBUS_RECOVER   4.8f    // V: back above this for 500 ms while halted = power returned, restart
+bool pfArmed = false;
+
+// The sequence: shed load, chirp, write everything, say whether it worked, halt.
+// Blocking on purpose: nothing else matters once the supply is gone. ~170 ms in all.
+void powerFail(bool drill) {
+  unsigned long t0 = millis();
+  ui.backlight(false);
+  esp_wifi_disconnect();                     // one deauth frame, then the radio idles (esp_wifi_stop / WIFI_OFF take ~45 ms: not worth it)
+  unsigned long tShed = millis();
+  input.powerFailChirp();
+  unsigned long tChirp = millis();
+  bool ok = store.flushAll();
+  unsigned long tFlush = millis();
+  if (ok) input.savedBeeps(); else input.saveFailedTone();
+  unsigned long tBeep = millis();
+  Serial.setTxTimeoutMs(50);
+  Serial.printf("POWER FAIL%s: shed %lu ms, chirp %lu ms, flush %s %lu ms, beeps %lu ms, total %lu ms, vbus now %.2f V\n",
+                drill ? " (drill)" : "", tShed - t0, tChirp - tShed, ok ? "ok" : "FAILED", tFlush - tChirp, tBeep - tFlush, tBeep - t0, clamps.vbusVolts());
+  Serial.setTxTimeoutMs(0);
+  // Halt. If the supply comes back (a blip, or a drill with USB still plugged), restart clean.
+  unsigned long good = 0;
+  while (true) {
+    delay(10);
+    if (clamps.vbusVolts() > VBUS_RECOVER || drill) { if (!good) good = millis(); if (millis() - good > 500) ESP.restart(); }
+    else good = 0;
+  }
+}
+
+void watchVbus() {
+  static unsigned long t = 0; static int low = 0;
+  if (!pfArmed || millis() - t < 10) return;
+  t = millis();
+  float v = clamps.vbusVolts();
+  low = v < VBUS_FAIL ? low + 1 : 0;
+  if (low >= 2) powerFail(false);
+}
+
 void setup() {
   Serial.begin(115200);
   Serial.setTxTimeoutMs(0);   // never block on serial: with no monitor draining the USB port, a
@@ -98,6 +143,8 @@ void setup() {
   settings.load();
   sim.setVoltage(settings.voltage);
   clamps.begin(); clamps.setEpoch(start); clamps.setCalibration(settings.cal);
+  delay(30);   // let the clamp task take its first readings
+  { float v = clamps.vbusVolts(); pfArmed = v > VBUS_ARM_MIN && v < VBUS_ARM_MAX; }
   source = settings.simulate ? (PowerSource*)&sim : (PowerSource*)&clamps;
   shtOk = sht4.begin(&Wire);
   if (shtOk) { sht4.setPrecision(SHT4X_HIGH_PRECISION); sht4.setHeater(SHT4X_NO_HEATER); }
@@ -119,6 +166,7 @@ void setup() {
   Serial.printf("=== ac_panel ===\nrtc %s, time %lu, lost-power flag %d; clock start %lu (card newest %lu)\n",
                 rtcFound ? "found" : "MISSING", (unsigned long)rtcTime, rtcLost, (unsigned long)start, (unsigned long)history.lastTime());
   Serial.println("Commands: <1-4|all> <watts|off|sb> [r [s]] | speed <n> | ? | d <level> [ac] [n] | p | s | h");
+  Serial.printf("VBUS sense on GPIO2: %.2f V -> power-fail handler %s\n", clamps.vbusVolts(), pfArmed ? "ARMED" : "off (divider not fitted)");
   printSettings();
 }
 
@@ -158,6 +206,7 @@ void printHelp() {
     "  i2c            scan the I2C bus (expect 0x44 SHT41, 0x57 + 0x68 DS3231)\n"
     "  src clamp      read the real clamps (src sim = back to the simulator); clamps = ADC status per channel\n"
     "  cal 1 0.80     calibration factor for clamp 1 (reference amps / raw amps); cal 1 1 resets\n"
+    "  vbus / pf      supply voltage on the hold-up divider / power-fail drill (flush, beeps, restart)\n"
     "  h              show this list again\n");
   Serial.setTxTimeoutMs(0);
 }
@@ -174,6 +223,8 @@ void handleLine(String line) {
   if (line == "h") { printHelp(); return; }
   if (line == "sd") { store.printStatus(Serial); return; }
   if (line == "clamps") { clamps.printStatus(Serial); return; }
+  if (line == "vbus") { Serial.printf("VBUS %.2f V (GPIO2 x2), handler %s\n", clamps.vbusVolts(), pfArmed ? "armed" : "off"); return; }
+  if (line == "pf") { Serial.println("power-fail drill: shedding, chirp, flush, beeps, then restart"); delay(50); powerFail(true); }
   if (line.startsWith("cal ")) {   // cal <ac> <factor>: e.g. cal 1 0.80 (reference amps / our raw amps). cal <ac> 1 resets.
     int sp = line.indexOf(' ', 4);
     int ac = line.substring(4, sp).toInt(); float f = sp > 0 ? line.substring(sp + 1).toFloat() : 0;
@@ -353,6 +404,7 @@ void handleInput() {
 }
 
 void loop() {
+  watchVbus();
 #if HAVE_OTA
   if (otaStarted) ArduinoOTA.handle();   // must run often: this is what answers an upload
 #endif

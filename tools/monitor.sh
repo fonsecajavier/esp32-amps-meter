@@ -33,6 +33,7 @@ ac_panel simulator commands (type a line, Enter):
   i2c            scan the I2C bus (expect 0x44 SHT41, 0x57 + 0x68 DS3231)
   src clamp      read the real clamps (src sim = back to the simulator); clamps = ADC status per channel
   cal 1 0.80     calibration factor for clamp 1 (reference amps / raw amps); cal 1 1 resets
+  vbus / pf      supply voltage on the hold-up divider / power-fail drill (flush, beeps, restart)
   h              show this list again
 
 EOF

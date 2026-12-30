@@ -74,13 +74,21 @@ Local logging (SD card), revised 2026-12-24 (supersedes the per-second-only desi
   cluster count can take seconds), never when the menu opens.
 - Budget: ~0.5 GB/year, ~2,000 writes/day; decades on a 32 GB high-endurance card. Wear is
   governed by write count (small rollup writes) and power-loss safety, not bytes.
-- Hold-up hardware is part of the perfboard design (2026-12-24; firmware later): hold-up = 10,000 µF 10 V 105 °C
+- Hold-up hardware is part of the perfboard design (2026-12-24): hold-up = 10,000 µF 10 V 105 °C
   low-ESR (16 x 25 mm, ordered 2026-12-24) across the 5 V bus and GND, fed from the DevKit's 5V pin, which sits
   after the DevKit's own USB diode and before its regulator, so no extra diode and no J_PWR
   (the pigtail stays in the DevKit's USB port); plus a 10k/10k divider from the 5 V bus to
-  GPIO2. ~30 ms after the supply collapses (C·ΔV/I at ~300 mA): the firmware watches GPIO2
-  at 100 Hz, below ~4.6 V it stops WiFi TX, flushes both buffers (10-20 ms) and halts.
-  Inrush ~2 A at plug-in, fine for USB supplies.
+  GPIO2. Inrush ~2 A at plug-in, fine for USB supplies.
+- Hold-up firmware is in `ac_panel` (2026-12-29, drilled on the bench, untested on real hardware
+  until the perfboard exists): the clamp task reads GPIO2 every round; at boot the handler arms
+  only if GPIO2 reads 4.3-5.6 V (divider fitted), so the bench board stays unaffected. Two
+  10 ms reads below 4.6 V run the sequence: backlight off + WiFi disconnect (5 ms), a 30 ms
+  falling chirp, flush all buffers (30 ms), then two short beeps if the write succeeded or one
+  long low tone if not (120 ms), then halt; power back above 4.8 V for 500 ms restarts. 183 ms
+  in all, of which the data-critical part is the first 65 ms. Energy: one capacitor holds
+  ~34 mJ between 4.6 V and the regulator's dropout, enough for the critical part at ~0.5 W; a
+  second capacitor in parallel covers the confirmation beeps with margin (ten in the pack).
+  Serial `vbus` shows the reading and arming state, `pf` runs the drill with timings.
 
 ### Room nodes — ESP32-C3 (x4), one per minisplit room
 
