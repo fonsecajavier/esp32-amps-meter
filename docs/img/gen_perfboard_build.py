@@ -16,7 +16,7 @@ bridges = [{"name": n, "a": list(a), "b": list(b)} for n, a, b in ns["BRIDGES"]]
 dk = {k: list(v) for k, v in ns["DK"].items() if ":" in k}
 headers = {"J_DK top": [4, 3, 22], "J_DK bottom": [4, 12, 22], "J_SHT41": [23, 18, 4], "J_RTC": [28, 18, 4], "J_SD": [23, 22, 6], "J_BUZ": [30, 22, 3], "J_TFT": [22, 27, 12]}
 terminals = {"J1": [14, 27, 2], "J2": [16, 27, 2], "J3": [18, 27, 2], "J4": [20, 27, 2]}
-parts = {"R1 10k": [12, 15, 12, 20], "R2 10k": [12, 22, 12, 26], "C1 100uF": [16, 20, 17, 20], "C6 10000uF": [4, 19, 7, 19], "R8 10k": [10, 17, 10, 20], "R9 10k": [10, 21, 10, 24],
+parts = {"R1 10k": [12, 15, 12, 20], "R2 10k": [12, 22, 12, 26], "C1 100uF": [16, 20, 17, 20], "C6 10000uF": [4, 18, 7, 18], "C7 10000uF": [4, 25, 7, 25], "R8 10k": [10, 17, 10, 20], "R9 10k": [10, 21, 10, 24],
          "R4 1k": [14, 25, 14, 23], "R5 1k": [16, 25, 16, 23], "R6 1k": [18, 25, 18, 23], "R7 1k": [20, 25, 20, 23],
          "C2 104": [14, 22, 15, 22], "C3 104": [16, 22, 17, 22], "C4 104": [18, 22, 19, 22], "C5 104": [20, 22, 21, 22]}
 
@@ -34,13 +34,13 @@ STEPS = [
           "Then the three insulated wires from the DevKit socket tails: 3V3 (column 4, row 3) to the 3V3 bus at (4,15); GND (column 25, row 3) to the GND bus at (25,16); 5V (column 24, row 3) to the 5 V bus at (24,14)."],
    "test": ["Ohms between each pair of buses with nothing plugged in: open (OL). Anything under a few kΩ is a bridge between two rows: find it before powering.",
             "DevKit in, USB power on: 3.3 V between the 3V3 and GND buses and about 5 V between the 5 V and GND buses, measured at the far ends."]},
-  {"id": "holdup", "title": "Hold-up capacitor and VBUS divider (optional)", "side": "top", "parts": ["C6 10000uF", "R8 10k", "R9 10k"], "bridges": ["divider node"],
-   "wires": wsel(lambda w: w["a"] in ("C6 + leg", "C6 − leg", "R8 top leg", "divider node (R8 bottom leg)", "R9 bottom leg")),
-   "do": ["Top side: C6 10 000 µF 10 V 105 °C (16 x 25 mm, leads 7.5 mm apart) with its + leg at (4,19) and − leg at (7,19); the stripe marks −, and + must go to the 5 V side. R8 10k in column 10, legs at rows 17 and 20; R9 10k in column 10, legs at rows 21 and 24.",
-          "Underside: solder bridge (10,20)-(10,21) joins the two resistors into the divider node. Wires: C6 + to the 5 V bus, C6 − to the GND bus, R8's top leg to the 5 V bus, the node to GPIO2 on the DevKit socket (bottom row, column 8), R9's bottom leg to the GND bus.",
-          "Optional: nothing later depends on it, and the firmware that uses GPIO2 is not written yet. Skip it and the board works like the breadboard; add it later on the bench, before the board goes in the box (the capacitor's can gets in the way of the iron once installed)."],
-   "test": ["Ohms, power off: 5 V bus to GND bus about 20 kΩ (R8 + R9); GPIO2 pin to GND about 10 kΩ. If it reads near 0 Ω the capacitor is in backwards or bridged.",
-            "Power on: about 2.5 V on the GPIO2 pin against GND. Unplug the USB: the 3V3 bus should hold for a moment, which you can't see by eye but a scope would; the test that matters comes with the firmware."]},
+  {"id": "holdup", "title": "Hold-up capacitors and VBUS divider (optional)", "side": "top", "parts": ["C6 10000uF", "C7 10000uF", "R8 10k", "R9 10k"], "bridges": ["divider node"],
+   "wires": wsel(lambda w: w["a"] in ("C6 + leg", "C6 − leg", "C7 + leg", "C7 − leg", "R8 top leg", "divider node (R8 bottom leg)", "R9 bottom leg")),
+   "do": ["Top side: C6 and C7, two 10 000 µF 10 V 105 °C capacitors (16 x 25 mm, leads 7.5 mm apart) in parallel. C6: + leg at (4,18), − leg at (7,18). C7: + leg at (4,25), − leg at (7,25). The stripe marks −, and + must go to the 5 V side on both. The two cans sit 1.8 mm apart; if one leans, straighten it before soldering the second leg. R8 10k in column 10, legs at rows 17 and 20; R9 10k in column 10, legs at rows 21 and 24.",
+          "Underside: solder bridge (10,20)-(10,21) joins the two resistors into the divider node. Wires: C6 + to the 5 V bus, C6 − to the GND bus, C7 + to C6 + and C7 − to C6 − (short bare runs along columns 4 and 7), R8's top leg to the 5 V bus, the node to GPIO2 on the DevKit socket (bottom row, column 8), R9's bottom leg to the GND bus.",
+          "Optional: nothing later depends on it. The firmware arms itself only when it sees the divider on GPIO2, so without this step the board works like the breadboard. Add it later on the bench if you skip it now, before the board goes in the box (the cans get in the way of the iron once installed). Two capacitors rather than one: the first covers the SD flush, the second gives the margin for the confirmation beeps and for the current draw being higher than estimated."],
+   "test": ["Ohms, power off: 5 V bus to GND bus climbing towards about 20 kΩ (R8 + R9) as the meter charges the capacitors; GPIO2 pin to GND about 10 kΩ. If it reads near 0 Ω a capacitor is in backwards or bridged.",
+            "Power on: the boot log says the power-fail handler is ARMED and `vbus` prints about 5 V. Pull the USB plug: a short falling chirp, then two beeps (data flushed) or one long low tone (write failed). Plug back in and check the last line of today's seconds file with `tail sec`."]},
   {"id": "bias", "title": "Mid-rail bias divider", "side": "top", "parts": ["R1 10k", "R2 10k", "C1 100uF"], "buses": ["mid-rail bus"],
    "wires": wsel(lambda w: w["a"] in ("R1 bottom leg", "R2 top leg", "R2 bottom leg", "C1 + leg", "C1 − leg")),
    "do": ["Top side: R1 10k in column 12, legs at rows 15 and 20 (the row-15 leg lands on the 3V3 bus). R2 10k in column 12, rows 22 and 26. C1 100 µF with its + leg at (16,20) and − leg at (17,20); the stripe is the − side.",

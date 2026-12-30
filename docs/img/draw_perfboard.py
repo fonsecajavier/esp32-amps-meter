@@ -78,17 +78,18 @@ line(X(4), Y(15), X(4), Y(3), RED, 3); line(X(25), Y(16), X(25), Y(3), BLK, 3)  
 # half-scale copy of the 5 V so the firmware can flush and halt in time.
 line(X(24), Y(14), X(24), Y(3), V5, 3); line(X(2), Y(14), X(24), Y(14), V5, 3)
 text(X(6), Y(14) - 6, "5 V bus (pink): from the DevKit 5V pin (col 24); hold-up + WS2812 later", 9, "start", "normal", V5)
-# C6: 10,000 µF 10 V 105 °C, 16 x 25 mm, leads 7.5 mm apart: + at (4,19), − at (7,19)
-add(f'<circle cx="{X(5.5)}" cy="{Y(19)}" r="{3.15 * P}" fill="#1f3a8a" stroke="#0b1f4d" stroke-width="1.5" opacity="0.9"/>')
-add(f'<rect x="{X(7.5) - 4}" y="{Y(19) - 3.15 * P}" width="8" height="{6.3 * P}" fill="#ddd" opacity="0.8"/>')
-text(X(5.5), Y(19) + 4, "C6", 10, "middle", "bold", "#fff"); text(X(5.5), Y(22) + 16, "10 000 µF 10 V 105°C, 16x25 mm: + at (4,19), − (stripe) at (7,19)", 8, "middle", "bold", "#1f3a8a")
-line(X(4), Y(19), X(4), Y(14), V5, 2, 0.6); line(X(7), Y(19), X(7), Y(16), BLK, 2, 0.6)
+# C6 and C7: 10,000 µF 10 V 105 °C each, 16 x 25 mm, leads 7.5 mm apart, in parallel: + at (4,18)/(4,25), − at (7,18)/(7,25)
+for ref, r in (("C6", 18), ("C7", 25)):
+    add(f'<circle cx="{X(5.5)}" cy="{Y(r)}" r="{3.15 * P}" fill="#1f3a8a" stroke="#0b1f4d" stroke-width="1.5" opacity="0.9"/>')
+    add(f'<rect x="{X(7.5) - 4}" y="{Y(r) - 3.15 * P}" width="8" height="{6.3 * P}" fill="#ddd" opacity="0.8"/>')
+    text(X(5.5), Y(r) + 4, ref, 10, "middle", "bold", "#fff")
+text(X(1) - P / 2, Y(28) + 40, "C6, C7: 10 000 µF 10 V 105°C, 16x25 mm each, in parallel; + at (4,18)/(4,25), − (stripe) at (7,18)/(7,25)", 10, "start", "bold", "#1f3a8a")
+line(X(4), Y(18), X(4), Y(14), V5, 2, 0.6); line(X(7), Y(18), X(7), Y(16), BLK, 2, 0.6); line(X(4), Y(25), X(4), Y(18), V5, 2, 0.6); line(X(7), Y(25), X(7), Y(18), BLK, 2, 0.6)
 # R8 / R9: 10k divider, node at (10,20)-(10,21) bridged, to GPIO2
 resistor(10, 17, 10, 20, ""); text(X(10) + 8, Y(18) + 3, "R8 10k", 8, "start", "bold")
 resistor(10, 21, 10, 24, ""); text(X(10) + 8, Y(23) + 3, "R9 10k", 8, "start", "bold")
 add(f'<circle cx="{X(10)}" cy="{Y(20.5)}" r="4" fill="#c2185b" stroke="#222"/>'); text(X(10) + 8, Y(20.5) + 3, "→GPIO2", 8, "start", "bold", "#c2185b")
 line(X(10), Y(17), X(10), Y(14), V5, 2, 0.6); line(X(10), Y(24), X(11), Y(24), BLK, 2, 0.6); line(X(11), Y(24), X(11), Y(16), BLK, 2, 0.6)
-text(X(2), Y(26) + 4, "hold-up: C6 across 5 V and GND; R8/R9 halve 5 V for GPIO2", 9, "start", "bold", "#1f3a8a")
 
 # ---------------------------------------------------------------- clamp front end
 resistor(12, 15, 12, 20, "R1 10k")
@@ -131,9 +132,9 @@ notes = [("Perfboard proposal (7 x 9 cm)", 15, "bold"),
          ("  Needs a pins-DOWN DevKit (second board or rework).", 11, ""),
          ("• 3V3 and GND buses: two wires on the underside.", 11, ""),
          ("• 5 V bus on row 14, fed by the DevKit's 5V pin (after its USB", 11, ""),
-         ("  diode, before its regulator). C6 10 000 µF across it = ~30 ms", 11, ""),
-         ("  of hold-up after a power cut; R8/R9 give GPIO2 half of 5 V so", 11, ""),
-         ("  the firmware flushes the SD buffers and halts in time.", 11, ""),
+         ("  diode, before its regulator). C6 + C7 = 20 000 µF across it:", 11, ""),
+         ("  hold-up after a power cut; R8/R9 give GPIO2 half of 5 V so", 11, ""),
+         ("  the firmware chirps, flushes the SD buffers, beeps and halts.", 11, ""),
          ("• Clamp front end: R1, R2, C1, mid-rail, 4 tip/sleeve", 11, ""),
          ("  KF128 2.54 mm screw terminals; per channel a 1k + 100 nF", 11, ""),
          ("  low-pass (tip -> 1k -> GPIO, cap to GND): cuts SPI/WiFi hash.", 11, ""),

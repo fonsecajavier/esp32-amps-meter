@@ -74,8 +74,9 @@ Local logging (SD card), revised 2026-12-24 (supersedes the per-second-only desi
   cluster count can take seconds), never when the menu opens.
 - Budget: ~0.5 GB/year, ~2,000 writes/day; decades on a 32 GB high-endurance card. Wear is
   governed by write count (small rollup writes) and power-loss safety, not bytes.
-- Hold-up hardware is part of the perfboard design (2026-12-24): hold-up = 10,000 µF 10 V 105 °C
-  low-ESR (16 x 25 mm, ordered 2026-12-24) across the 5 V bus and GND, fed from the DevKit's 5V pin, which sits
+- Hold-up hardware is part of the perfboard design (2026-12-24; second capacitor added 2026-12-29): hold-up =
+  two 10,000 µF 10 V 105 °C low-ESR capacitors in parallel, C6 and C7 (16 x 25 mm each, from the pack of ten
+  ordered 2026-12-24; legs at (4,18)/(7,18) and (4,25)/(7,25)), across the 5 V bus and GND, fed from the DevKit's 5V pin, which sits
   after the DevKit's own USB diode and before its regulator, so no extra diode and no J_PWR
   (the pigtail stays in the DevKit's USB port); plus a 10k/10k divider from the 5 V bus to
   GPIO2. Inrush ~2 A at plug-in, fine for USB supplies.
@@ -86,8 +87,9 @@ Local logging (SD card), revised 2026-12-24 (supersedes the per-second-only desi
   falling chirp, flush all buffers (30 ms), then two short beeps if the write succeeded or one
   long low tone if not (120 ms), then halt; power back above 4.8 V for 500 ms restarts. 183 ms
   in all, of which the data-critical part is the first 65 ms. Energy: one capacitor holds
-  ~34 mJ between 4.6 V and the regulator's dropout, enough for the critical part at ~0.5 W; a
-  second capacitor in parallel covers the confirmation beeps with margin (ten in the pack).
+  ~34 mJ between 4.6 V and the regulator's dropout, enough for the critical part at ~0.5 W
+  with no margin; the second one (C7) covers the confirmation beeps and a draw up to twice
+  the estimate. The beeps double as the test: chirp + two beeps on unplugging = energy to spare.
   Serial `vbus` shows the reading and arming state, `pf` runs the drill with timings.
 
 ### Room nodes — ESP32-C3 (x4), one per minisplit room
@@ -128,7 +130,7 @@ Everything that crosses the wall of the box, so no cable glands are needed:
 | TFT + encoder + KEY0 | Estardyn module on the inside of the clear lid, screen facing out (`docs/img/05-lid-and-box.png`) | ~7 mm hole for the encoder shaft; 4x 3 mm (or 2.5 mm) holes at the module corners; optional pen hole over KEY0 | Nylon screw standoffs from the kit (flat-head screw outside, standoff inside), length = encoder body height (measure; the kit's 5-15 mm sizes plus a washer let you match it) so the shaft passes through the lid and its nut holds the module. Nylon rather than snap-in here: a thin hex column and a small screw head are far less visible through the clear lid than 10 mm tape squares. No display cutout. WS2812B status LEDs also show through the lid. |
 
 Perfboard placement proposal: `docs/img/07-perfboard.png` (7 x 9 cm: DevKit socket on two
-1x22 female headers, 3V3/GND buses, the hold-up capacitor C6 (10 000 µF across the 5 V
+1x22 female headers, 3V3/GND buses, the hold-up capacitors C6 + C7 (2 x 10 000 µF across the 5 V
 bus) and the R8/R9 divider to GPIO2 (the USB-C pigtail plugs straight into the DevKit's USB
 port, carrying power, uploads and the serial console through the panel; the 5 V bus is fed
 from the DevKit's 5V pin), clamp front end with four KF128 2.54 mm screw terminals for the jack leads (one end soldered to the lugs, twisted pair, tinned end screwed in), and female

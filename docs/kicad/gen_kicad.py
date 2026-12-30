@@ -26,7 +26,7 @@ header("J_TFT", 22, 27, 12, ["VDD", "GND", "SCL", "SDA", "CS", "DC", "RES", "BLK
 for k, c in enumerate([14, 16, 18, 20]): parts.append((f"J{k+1}", "clamp %d (KF128 2p)" % (k + 1), "term", [(c, 27, "TIP"), (c + 1, 27, "SLV")]))
 parts.append(("R1", "10k", "res", [(12, 15, "1"), (12, 20, "2")])); parts.append(("R2", "10k", "res", [(12, 22, "1"), (12, 26, "2")]))
 parts.append(("C1", "100uF", "cap", [(16, 20, "+"), (17, 20, "-")]))
-parts.append(("C6", "10000uF 10V", "capbig", [(4, 19, "+"), (7, 19, "-")]))
+parts.append(("C6", "10000uF 10V", "capbig", [(4, 18, "+"), (7, 18, "-")])); parts.append(("C7", "10000uF 10V", "capbig", [(4, 25, "+"), (7, 25, "-")]))
 parts.append(("R8", "10k", "res", [(10, 17, "1"), (10, 20, "2")])); parts.append(("R9", "10k", "res", [(10, 21, "1"), (10, 24, "2")]))
 for k, c in enumerate([14, 16, 18, 20]):
     parts.append((f"R{k+4}", "1k", "res", [(c, 25, "1"), (c, 23, "2")]))
