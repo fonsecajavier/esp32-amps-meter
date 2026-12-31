@@ -142,12 +142,30 @@ noise). Underside wiring, hole to hole, with a mirrored drawing: `docs/perfboard
 Step-by-step soldering guide with a test per step: `docs/perfboard-build.html`.
 
 Inside (see `docs/img/04-mounting-options.png`): snap-in adhesive standoffs (3 mm pin, on
-order) hold the perfboard and the buzzer module to the box bottom; the TFT module hangs from
+order) hold the perfboard to the box bottom; the TFT module hangs from
 the lid on nylon screw standoffs; the perfboard carries the
-DevKit on two female header rows and the small breakouts on headers; the nylon M2-M4 kit
+DevKit on two female header rows and, since 2026-12-31, the four small modules plugged into
+female headers in its spare right end (see "Box layout" below); the nylon M2-M4 kit
 supplies the M3 screws for the USB-C plate and any board-on-board stacking. A knot or zip
 tie as strain relief on the pigtail. The jacks are the only metal through the wall and their bodies are plastic, so
 nothing is tied to the box.
+
+Box layout (decided 2026-12-31; interactive model `docs/box-3d.html`, generator
+`docs/img/gen_box_3d.py`): the box is 175 x 125 x 75 mm with 20 x 20 mm screw columns in the
+four inside corners and a 25 mm deep clear lid. The perfboard on hand is 15 x 9 cm, 54 x 33
+holes: it is cut to 140 mm (the strip of long pads on the antenna side goes) and notched 6 x 6
+mm at the corners to clear the columns, then centred on 6 mm standoffs. The 34 x 28 wiring
+design occupies physical columns 1-34 unchanged, antenna end at the left edge; columns 36-54
+are the module shelf: SD reader, DS3231, SHT41 and buzzer plug into 1xN female headers soldered
+there (the modules stand up in their headers), which replaces the standoffs and leads. The
+TFT + encoder module is centred in the lid on 8 mm nylon standoffs, screen out, knob and
+KEY0 through the lid, ribbon from J_TFT with slack to lift the lid. USB-C panel port low on
+the LEFT wall (power comes from that side), 40 mm from the antenna; its extension runs along
+the bottom wall and comes up to the DevKit's USB port from the right, so it needs 30 cm. The
+four PJ-392A jacks on the BOTTOM wall under J1-J4, 15 mm apart, short twisted pairs to the
+screw terminals. Antenna rule applied: nothing metal within 2 cm of the DevKit's left end;
+the capacitor cans are the closest at 12 mm. Still to do in the wiring data: move J_SHT41,
+J_RTC, J_SD and J_BUZ from rows 18/22 to the module shelf (columns 36-54) and regenerate.
 
 Rejected: cable glands for the clamp leads (the plugs would have to be cut off) and for
 the USB-C cable (a gland that passes the plug can't seal around the 4 mm cable). A cut
