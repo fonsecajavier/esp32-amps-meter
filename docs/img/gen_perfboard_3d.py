@@ -172,7 +172,7 @@ for (const m of D.modules) {
       const px = x + tw / 2 - 3, pz = zt + 8 + i * P;
       box(0.6, 11, 0.6, gold, px, y - 4.5, pz, m.id);                                                              // pin tail, pointing behind the module
       const qx = hx(c + i), qz = hz(r);
-      tube([[qx, BT / 2 + 8.5, qz], [qx, BT / 2 + 16 + i * 0.3, qz], [(qx + px) / 2 + 20, y - 34, (qz + pz) / 2 + 12], [px + 12, y - 16, pz + 1], [px, y - 10, pz]], 0.5, mat(rainbow[i % 12]), "leads");
+      tube([[qx, BT / 2 + 8.5, qz], [qx, BT / 2 + 15 + i * 0.3, qz], [(qx + px) / 2 + 20, BT / 2 + 19 + i * 0.3, (qz + pz) / 2 + 12], [px + 14, y - 14, pz + 1], [px, y - 10, pz]], 0.5, mat(rainbow[i % 12]), "leads");   // stays above the board all the way
     }
     label(m.name, x, y + 9, zt + 40, m.id);
     continue;
