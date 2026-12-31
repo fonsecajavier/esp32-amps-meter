@@ -31,7 +31,7 @@ layout = {
     {"id": "sht41",  "name": "SHT41",      "pins": 4, "size": [13, 11], "hdr": [50, 22], "stand": True,  "color": "#2e7d32"},
     {"id": "buzzer", "name": "Buzzer",     "pins": 3, "size": [18, 30], "hdr": [46, 3],  "stand": False, "color": "#1f5fa8"},
   ],
-  "tft": {"size": [58, 40], "center": [87.5, 55], "standoff": 8, "knob": [22, -12], "key0": [22, 8]},   # in the lid, screen out
+  "tft": {"size": [58, 64], "center": [87.5, 56], "standoff": 8, "knob": [9, 28], "key0": [-8.5, 26], "pins": [26, -24]},   # in the lid, screen out; pins down the right edge
   "usbc": {"wall": "left", "y": 90, "z": 30, "plate": [24, 12]},
   "jacks": [{"x": 55 + 15 * i, "z": 30} for i in range(4)],              # bottom wall, PJ-392A
 }
@@ -174,13 +174,15 @@ for (const m of D.modules) {
 }
 // ---- TFT + encoder module in the lid: PCB on nylon standoffs, screen facing the clear lid, knob through it
 { const t = D.layout.tft, [tw, th] = t.size, [cx, cy] = t.center, zTop = B.D - w, zPcb = zTop - t.standoff;
-  slab(cx - tw / 2, cx + tw / 2, cy - th / 2, cy + th / 2, zPcb - 1.6, zPcb, pcbGreen, "tft");
-  slab(cx - 25 - 4, cx + 25 - 4, cy - 16, cy + 16, zPcb, zPcb + 2.5, mat(0x0a1a4a, { roughness: .2, metalness: .3 }), "tft");         // the 2" screen, 50 x 32
+  slab(cx - tw / 2, cx + tw / 2, cy - th / 2, cy + th / 2, zPcb - 1.6, zPcb, mat(0x1e5aa8), "tft");   // the module is a blue PCB
+  slab(cx - 26, cx + 22, cy - 26, cy + 8.5, zPcb, zPcb + 2.5, mat(0x0a1a4a, { roughness: .2, metalness: .3 }), "tft");               // the 2" glass, upper part of the board
+  slab(cx - 20, cx + 22, cy - 24, cy + 6, zPcb + 2.5, zPcb + 2.9, mat(0x123a7a, { roughness: .3 }), "tft");                           // active area
   for (const [sx, sy] of [[cx - tw / 2 + 3, cy - th / 2 + 3], [cx + tw / 2 - 3, cy - th / 2 + 3], [cx - tw / 2 + 3, cy + th / 2 - 3], [cx + tw / 2 - 3, cy + th / 2 - 3]]) cyl(sx, sy, zPcb, zTop, 2.2, mat(0xeeeeee), "tft");
   cyl(cx + t.knob[0], cy + t.knob[1], zPcb, B.D + 8, 3, dark, "tft"); cyl(cx + t.knob[0], cy + t.knob[1], B.D + 2, B.D + 10, 7, mat(0x444444), "tft");   // encoder shaft and knob, outside
-  cyl(cx + t.key0[0], cy + t.key0[1], zPcb, zTop - 2, 2.5, mat(0x777777), "tft");                                                        // KEY0
-  slab(cx - tw / 2 + 2, cx - tw / 2 + 2 + 12 * P, cy - th / 2 + 1, cy - th / 2 + 1 + P, zPcb - 1.6 - 8, zPcb - 1.6, black, "tft");     // its 12 pins, facing in
-  label("TFT + encoder, inside the lid, screen out", cx, cy + th / 2 + 6, zPcb - 6, "tft");
+  slab(cx + t.key0[0] - 6, cx + t.key0[0] + 6, cy + t.key0[1] - 6, cy + t.key0[1] + 6, zPcb, zPcb + 3.5, black, "tft");               // KEY0 (tactile switch), pen hole in the lid above it
+  cyl(cx + t.key0[0], cy + t.key0[1], zPcb + 3.5, zTop - 1, 1.8, mat(0x777777), "tft");
+  for (let i = 0; i < 12; i++) slab(cx + t.pins[0] - 0.3, cx + t.pins[0] + 0.3, cy + t.pins[1] + i * P - 0.3, cy + t.pins[1] + i * P + 0.3, zPcb - 1.6 - 9, zPcb - 1.6, mat(0xd4af37, { metalness: .6 }), "tft");   // 12 pin tails, right edge, pointing into the box
+  label("TFT + encoder, inside the lid, screen out; KEY0 and knob below the screen", cx, cy + th / 2 + 6, zPcb - 6, "tft");
 }
 // ---- USB-C panel port on the left wall, extension cable to the DevKit's USB port
 { const u = D.layout.usbc, [pw, ph] = u.plate;
@@ -209,7 +211,8 @@ for (const m of D.modules) {
 }
 // ---- TFT ribbon: J_TFT on the board up to the module's pins under the lid, with slack to open the lid
 { const [[hx, hy], n] = D.tftHeader; const t = D.layout.tft, zPcb = B.D - w - t.standoff; const cx = hx + (n - 1) * P / 2, mx = t.center[0] - t.size[0] / 2 + 2 + 5.5 * P, my = t.center[1] - t.size[1] / 2 + 1;
-  for (let i = 0; i < 12; i++) { const o = (i - 5.5) * 1.1; tube([[hx + i * P, hy, zb + 8.5], [hx + i * P, hy + 6, zb + 18], [cx + o, hy + 12, 40], [118, 100 + o * 0.5, 46], [120, 70, 52], [mx + o, my - 8, zPcb - 6], [mx + i * P - 5.5 * P + 5.5 * P - (5.5 - i) * P, my, zPcb - 9.6]], 0.55, mat([0xd32f2f, 0xf57c00, 0xfbc02d, 0x388e3c, 0x1976d2, 0x7b1fa2, 0x6d4c41, 0x455a64, 0xc2185b, 0x00897b, 0x5d4037, 0x9e9d24][i]), "ribbon"); }
+  const px = t.center[0] + t.pins[0], py0 = t.center[1] + t.pins[1];
+  for (let i = 0; i < 12; i++) { const o = (i - 5.5) * 0.9; tube([[hx + i * P, hy, zb + 8.5], [hx + i * P, hy + 5, zb + 17], [108 + o, hy + 8, 36], [126, 92 + o, 46], [128, 60 + o, 54], [px + 10, py0 + i * P, zPcb - 16], [px, py0 + i * P, zPcb - 10]], 0.55, mat([0xd32f2f, 0xf57c00, 0xfbc02d, 0x388e3c, 0x1976d2, 0x7b1fa2, 0x6d4c41, 0x455a64, 0xc2185b, 0x00897b, 0x5d4037, 0x9e9d24][i]), "ribbon"); }
   label("TFT ribbon, 20 cm, slack to lift the lid", 122, 86, 56, "ribbon");
 }
 // ---- antenna keep-out: a translucent red block around the antenna end

@@ -21,7 +21,7 @@ modules = [
   {"id": "rtc", "name": "DS3231", "hdr": "J_RTC", "size": [38, 22, 1.6], "stand": True, "color": "#1f5fa8", "pins": 4},
   {"id": "sd", "name": "SD reader", "hdr": "J_SD", "size": [22, 24, 1.6], "stand": True, "color": "#1f5fa8", "pins": 6},
   {"id": "buzzer", "name": "Buzzer", "hdr": "J_BUZ", "size": [18, 30, 1.6], "flat": True, "color": "#1f5fa8", "pins": 3},
-  {"id": "tft", "name": "TFT + encoder (on the lid)", "hdr": "J_TFT", "size": [58, 40, 1.6], "pos": [-10, -75], "color": "#2e7d32", "pins": 12, "lift": 40},
+  {"id": "tft", "name": "TFT + encoder (on the lid)", "hdr": "J_TFT", "size": [58, 64, 1.6], "pos": [0, -78], "color": "#1e5aa8", "pins": 12, "lift": 40},
 ]
 data = json.dumps({"wires": wires, "buses": buses, "bridges": bridges, "dk": dk, "headers": headers, "terminals": terminals,
                    "resistors": resistors, "caps": caps, "modules": modules, "cols": 54, "rows": 28})
@@ -158,6 +158,23 @@ for (const m of D.modules) {
       if (m.id === "sd") box(14, 14, 2.5, mat(0xaaaaaa, { metalness: .6 }), cx, top + 14, zr - 2, m.id);
       if (m.id === "rtc") { const bat = new THREE.Mesh(new THREE.CylinderGeometry(6, 6, 3, 24), mat(0x444444)); bat.rotation.x = Math.PI / 2; bat.position.set(cx + 6, top + 11, zr - 2.5); G(m.id).add(bat); } }
     else { box(w, 1.6, d, m3, cx, top + 0.8, zr + 2 + d / 2, m.id); const can = new THREE.Mesh(new THREE.CylinderGeometry(6, 6, 9, 24), black); can.position.set(cx, top + 1.6 + 4.5, zr + 2 + d / 2 + 3); G(m.id).add(can); label(m.name, cx, top + 14, zr + 2 + d / 2, m.id); }
+    continue;
+  }
+  if (m.id === "tft") {   // the Estardyn module as it is held: screen up, 12 pins down the right edge with tails behind, KEY0 and knob below the screen
+    const x = m.pos[0], z = m.pos[1], y = -BT / 2 - 6 + lift, tw = 58, td = 64, zt = z - td / 2;
+    box(tw, 1.6, td, mat(0x1e5aa8), x, y, z, m.id);
+    box(48, 1.2, 34.5, mat(0x0a1a4a, { roughness: .2, metalness: .3 }), x - 2, y + 1.4, zt + 6 + 17.25, m.id);     // the 2" glass, upper part
+    box(42, 0.4, 30, mat(0x123a7a, { roughness: .3 }), x + 1, y + 2.1, zt + 6 + 17.25, m.id);                       // active area
+    box(12, 5, 12, black, x - tw / 2 + 20.5, y + 3.3, zt + 58, m.id);                                              // KEY0
+    const knob = new THREE.Mesh(new THREE.CylinderGeometry(7.5, 7.5, 10, 28), black); knob.position.set(x - tw / 2 + 38, y + 5.8, zt + 60); G(m.id).add(knob);
+    for (const [hx2, hz2] of [[-tw / 2 + 4, 4], [tw / 2 - 4, 4], [-tw / 2 + 4, td - 4], [tw / 2 - 4, td - 4]]) { const h = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 2, 16), mat(0xeeeeee)); h.position.set(x + hx2, y, zt + hz2); G(m.id).add(h); }
+    for (let i = 0; i < n; i++) {
+      const px = x + tw / 2 - 3, pz = zt + 8 + i * P;
+      box(0.6, 11, 0.6, gold, px, y - 4.5, pz, m.id);                                                              // pin tail, pointing behind the module
+      const qx = hx(c + i), qz = hz(r);
+      tube([[qx, BT / 2 + 8.5, qz], [qx, BT / 2 + 16 + i * 0.3, qz], [(qx + px) / 2 + 20, y - 34, (qz + pz) / 2 + 12], [px + 12, y - 16, pz + 1], [px, y - 10, pz]], 0.5, mat(rainbow[i % 12]), "leads");
+    }
+    label(m.name, x, y + 9, zt + 40, m.id);
     continue;
   }
   const x = m.pos[0], z = m.pos[1], y = -BT / 2 - 6 + lift;          // modules sit on 6 mm standoffs on the box floor, below the perfboard's plane
