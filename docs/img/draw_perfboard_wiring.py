@@ -3,7 +3,7 @@
 # Usage: python3 -I draw_perfboard_wiring.py out.svg > ../perfboard-wiring.md
 import sys
 OUT = sys.argv[1]
-P, C0, R0, COLS, ROWS = 22, 70, 110, 34, 28
+P, C0, R0, COLS, ROWS = 22, 70, 110, 54, 28
 TOP = ["3V3", "3V3", "RST", "4", "5", "6", "7", "15", "16", "17", "18", "8", "3", "46", "9", "10", "11", "12", "13", "14", "5V", "GND"]
 BOT = ["GND", "TX", "RX", "1", "2", "42", "41", "40", "39", "38", "37", "36", "35", "0", "45", "48", "47", "21", "20", "19", "GND", "GND"]
 DK = {}
@@ -12,7 +12,7 @@ for i, l in enumerate(BOT): DK.setdefault("B:" + l, (4 + i, 12)); DK.setdefault(
 V5, RED, BLK, YEL, GRN, BLU, ORG, PUR, WHT, GRY, CYN, PNK = "#c2185b", "#e53935", "#222", "#e0b000", "#2e9e4f", "#1e88e5", "#fb8c00", "#8e44ad", "#5c7a8a", "#777", "#00acc1", "#d81b60"
 
 # Bare bus wires (uninsulated wire laid along a row, soldered at every hole it uses)
-BUSES = [("3V3 bus", (2, 15), (33, 15), RED), ("GND bus", (2, 16), (33, 16), BLK),
+BUSES = [("3V3 bus", (2, 15), (53, 15), RED), ("GND bus", (2, 16), (53, 16), BLK),
          ("mid-rail bus", (12, 21), (21, 21), YEL), ("5 V bus", (2, 14), (24, 14), V5)]
 # Insulated point-to-point wires: (net, from-name, from-hole, to-name, to-hole, colour)
 W = []
@@ -43,25 +43,26 @@ for k, (tc, col, gp) in enumerate([(14, GRN, "4"), (16, BLU, "5"), (18, ORG, "6"
     w("GND", "C%d − leg" % (k + 2), (tc + 1, 22), "GND bus", (tc + 1, 16), BLK)
     w("mid-rail", "J%d sleeve" % (k + 1), (tc + 1, 27), "mid-rail bus", (tc + 1, 21), YEL)
 BRIDGES = [("filter node %d" % (k + 1), (tc, 22), (tc, 23)) for k, tc in enumerate([14, 16, 18, 20])] + [("divider node", (10, 20), (10, 21))]
-# I2C headers (row 18): J_SHT41 cols 23-26, J_RTC cols 28-31: 3V3 GND SDA SCL
-for name, c0 in (("J_SHT41", 23), ("J_RTC", 28)):
-    w("3V3", name + " 3V3", (c0, 18), "3V3 bus", (c0, 15), RED)
-    w("GND", name + " GND", (c0 + 1, 18), "GND bus", (c0 + 1, 16), BLK)
-w("SDA", "J_SHT41 SDA", (25, 18), "DevKit GPIO8", DK["8"], WHT)
-w("SCL", "J_SHT41 SCL", (26, 18), "DevKit GPIO9", DK["9"], WHT)
-w("SDA", "J_RTC SDA", (30, 18), "J_SHT41 SDA", (25, 18), WHT)
-w("SCL", "J_RTC SCL", (31, 18), "J_SHT41 SCL", (26, 18), WHT)
-# J_SD (row 22, cols 23-28): 3V3 GND CS SCK MOSI MISO
-w("3V3", "J_SD 3V3", (23, 22), "3V3 bus", (22, 15), RED)
-w("GND", "J_SD GND", (24, 22), "GND bus", (21, 16), BLK)
-w("SD CS", "J_SD CS", (25, 22), "DevKit GPIO47", DK["47"], GRY)
-w("SD SCK", "J_SD SCK", (26, 22), "DevKit GPIO39", DK["39"], GRY)
-w("SD MOSI", "J_SD MOSI", (27, 22), "DevKit GPIO40", DK["40"], GRY)
-w("SD MISO", "J_SD MISO", (28, 22), "DevKit GPIO42", DK["42"], GRY)
-# J_BUZ (row 22, cols 30-32): 3V3 GND I/O
-w("3V3", "J_BUZ 3V3", (30, 22), "3V3 bus", (30, 15), RED)
-w("GND", "J_BUZ GND", (31, 22), "GND bus", (31, 16), BLK)
-w("buzzer", "J_BUZ I/O", (32, 22), "DevKit GPIO41", DK["41"], YEL)
+# Module shelf (columns 36-54): the modules plug straight into these female headers and stand in them.
+# I2C headers: J_SHT41 (50,22) cols 50-53, J_RTC (42,27) cols 42-45: 3V3 GND SDA SCL
+for name, c0, r0 in (("J_SHT41", 50, 22), ("J_RTC", 42, 27)):
+    w("3V3", name + " 3V3", (c0, r0), "3V3 bus", (c0, 15), RED)
+    w("GND", name + " GND", (c0 + 1, r0), "GND bus", (c0 + 1, 16), BLK)
+w("SDA", "J_SHT41 SDA", (52, 22), "DevKit GPIO8", DK["8"], WHT)
+w("SCL", "J_SHT41 SCL", (53, 22), "DevKit GPIO9", DK["9"], WHT)
+w("SDA", "J_RTC SDA", (44, 27), "J_SHT41 SDA", (52, 22), WHT)
+w("SCL", "J_RTC SCL", (45, 27), "J_SHT41 SCL", (53, 22), WHT)
+# J_SD (row 19, cols 43-48): 3V3 GND CS SCK MOSI MISO
+w("3V3", "J_SD 3V3", (43, 19), "3V3 bus", (43, 15), RED)
+w("GND", "J_SD GND", (44, 19), "GND bus", (44, 16), BLK)
+w("SD CS", "J_SD CS", (45, 19), "DevKit GPIO47", DK["47"], GRY)
+w("SD SCK", "J_SD SCK", (46, 19), "DevKit GPIO39", DK["39"], GRY)
+w("SD MOSI", "J_SD MOSI", (47, 19), "DevKit GPIO40", DK["40"], GRY)
+w("SD MISO", "J_SD MISO", (48, 19), "DevKit GPIO42", DK["42"], GRY)
+# J_BUZ (row 3, cols 46-48): 3V3 GND I/O; the MH-FMD lies flat below it (rows 4-15)
+w("3V3", "J_BUZ 3V3", (46, 3), "3V3 bus", (46, 15), RED)
+w("GND", "J_BUZ GND", (47, 3), "GND bus", (47, 16), BLK)
+w("buzzer", "J_BUZ I/O", (48, 3), "DevKit GPIO41", DK["41"], YEL)
 # J_TFT (row 27, cols 22-33): VDD GND SCL SDA CS DC RES BLK TRA TRB PSH K0
 tft = [("VDD", "3V3 bus", (32, 15), RED), ("GND", "GND bus", (32, 16), BLK), ("SCL", "DevKit GPIO12", DK["12"], CYN), ("SDA", "DevKit GPIO11", DK["11"], CYN),
        ("CS", "DevKit GPIO10", DK["10"], CYN), ("DC", "DevKit GPIO15", DK["15"], CYN), ("RES", "DevKit GPIO16", DK["16"], CYN), ("BLK", "DevKit GPIO17", DK["17"], CYN),
@@ -76,7 +77,7 @@ for i, (lab, to, hole, c) in enumerate(tft):
 OCC = set()
 for lab, (c, r) in DK.items():
     if ":" in lab: OCC.add((c, r))
-for c0, r0, n in [(23, 18, 4), (28, 18, 4), (23, 22, 6), (30, 22, 3), (22, 27, 12), (14, 27, 2), (16, 27, 2), (18, 27, 2), (20, 27, 2)]:
+for c0, r0, n in [(50, 22, 4), (42, 27, 4), (43, 19, 6), (46, 3, 3), (22, 27, 12), (14, 27, 2), (16, 27, 2), (18, 27, 2), (20, 27, 2)]:
     for i in range(n): OCC.add((c0 + i, r0))
 for c1, r1, c2, r2 in [(12, 15, 12, 20), (12, 22, 12, 26), (16, 20, 17, 20), (4, 18, 7, 18), (4, 25, 7, 25), (10, 17, 10, 20), (10, 21, 10, 24), (14, 25, 14, 23), (16, 25, 16, 23), (18, 25, 18, 23), (20, 25, 20, 23), (14, 22, 15, 22), (16, 22, 17, 22), (18, 22, 19, 22), (20, 22, 21, 22)]:
     OCC.add((c1, r1)); OCC.add((c2, r2))
@@ -144,6 +145,6 @@ for i, (net, a, ha, b, hb, c) in enumerate(W, 1):
     text(mx, my + 3, str(i), 8, "middle", "bold", "#222")
 text(C0 - P, R0 - P - 30, "Perfboard UNDERSIDE (board flipped over: mirrored, column 1 on the right). Numbers = wire # in perfboard-wiring.md", 13, "start", "bold")
 text(C0 - P, Hd - 60, "Thick lines = bare bus wires along a row. Thin lines = insulated wires, soldered at the two dots only; the path in between is free.", 11)
-text(C0 - P, Hd - 42, "Dark squares = DevKit socket pins (solder wires to the header tails). Connector pins are at the wire ends on rows 18, 22, 27.", 11)
+text(C0 - P, Hd - 42, "Dark squares = DevKit socket pins (solder wires to the header tails). Connector pins are at the wire ends on rows 3, 19, 22, 27.", 11)
 out = f'<svg xmlns="http://www.w3.org/2000/svg" width="{Wd}" height="{Hd}" viewBox="0 0 {Wd} {Hd}"><rect width="100%" height="100%" fill="#ffffff"/>' + "".join(svg) + "</svg>"
 open(OUT, "w").write(out); print(f"\n<!-- wrote {OUT} {Wd} {Hd} -->")

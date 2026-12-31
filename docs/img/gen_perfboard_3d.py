@@ -11,20 +11,20 @@ wires = [{"n": i, "net": net, "ha": list(ha), "hb": list(hb), "c": c, "kind": ns
 buses = [{"name": n, "a": list(a), "b": list(b), "c": c} for n, a, b, c in ns["BUSES"]]
 bridges = [{"a": list(a), "b": list(b)} for n, a, b in ns["BRIDGES"]]
 dk = {k: list(v) for k, v in ns["DK"].items() if ":" in k}
-headers = {"J_DK top": [4, 3, 22], "J_DK bottom": [4, 12, 22], "J_SHT41": [23, 18, 4], "J_RTC": [28, 18, 4], "J_SD": [23, 22, 6], "J_BUZ": [30, 22, 3], "J_TFT": [22, 27, 12]}
+headers = {"J_DK top": [4, 3, 22], "J_DK bottom": [4, 12, 22], "J_SHT41": [50, 22, 4], "J_RTC": [42, 27, 4], "J_SD": [43, 19, 6], "J_BUZ": [46, 3, 3], "J_TFT": [22, 27, 12]}
 terminals = {"J1": [14, 27, 2], "J2": [16, 27, 2], "J3": [18, 27, 2], "J4": [20, 27, 2]}
 resistors = {"R1 10k": [12, 15, 12, 20], "R2 10k": [12, 22, 12, 26], "R8 10k": [10, 17, 10, 20], "R9 10k": [10, 21, 10, 24], "R4 1k": [14, 25, 14, 23], "R5 1k": [16, 25, 16, 23], "R6 1k": [18, 25, 18, 23], "R7 1k": [20, 25, 20, 23]}
 caps = {"C2 104": [14, 22, 15, 22], "C3 104": [16, 22, 17, 22], "C4 104": [18, 22, 19, 22], "C5 104": [20, 22, 21, 22]}
 # modules beside the board: name, header they plug into, size (w,d,h) mm, position offset (x,z) mm from the board centre, colour, lead colours
 modules = [
-  {"id": "sht41", "name": "SHT41", "hdr": "J_SHT41", "size": [13, 11, 1.6], "pos": [68, -28], "color": "#2e7d32", "pins": 4},
-  {"id": "rtc", "name": "DS3231", "hdr": "J_RTC", "size": [38, 22, 1.6], "pos": [78, 2], "color": "#1f5fa8", "pins": 4},
-  {"id": "sd", "name": "SD reader", "hdr": "J_SD", "size": [22, 24, 1.6], "pos": [66, 34], "color": "#1f5fa8", "pins": 6},
-  {"id": "buzzer", "name": "Buzzer", "hdr": "J_BUZ", "size": [18, 30, 1.6], "pos": [98, 32], "color": "#1f5fa8", "pins": 3},
+  {"id": "sht41", "name": "SHT41", "hdr": "J_SHT41", "size": [13, 11, 1.6], "stand": True, "color": "#2e7d32", "pins": 4},
+  {"id": "rtc", "name": "DS3231", "hdr": "J_RTC", "size": [38, 22, 1.6], "stand": True, "color": "#1f5fa8", "pins": 4},
+  {"id": "sd", "name": "SD reader", "hdr": "J_SD", "size": [22, 24, 1.6], "stand": True, "color": "#1f5fa8", "pins": 6},
+  {"id": "buzzer", "name": "Buzzer", "hdr": "J_BUZ", "size": [18, 30, 1.6], "flat": True, "color": "#1f5fa8", "pins": 3},
   {"id": "tft", "name": "TFT + encoder (on the lid)", "hdr": "J_TFT", "size": [58, 40, 1.6], "pos": [-10, -75], "color": "#2e7d32", "pins": 12, "lift": 40},
 ]
 data = json.dumps({"wires": wires, "buses": buses, "bridges": bridges, "dk": dk, "headers": headers, "terminals": terminals,
-                   "resistors": resistors, "caps": caps, "modules": modules, "cols": 34, "rows": 28})
+                   "resistors": resistors, "caps": caps, "modules": modules, "cols": 54, "rows": 28})
 
 html = r"""<title>Perfboard 3D</title>
 <meta name="claude:viewport-fit-sides" content="cover">
@@ -48,7 +48,7 @@ button[aria-pressed="true"] { background:var(--accent); color:var(--bg); border-
 .hint { position:absolute; left:10px; bottom:8px; font-family:var(--mono); font-size:11px; color:var(--muted); pointer-events:none }
 </style>
 <h1>Perfboard 3D</h1>
-<p class="sub">The main node as it will sit in the box: perfboard with the DevKit on its socket, connectors, filters, underside wires, and the modules on their leads. Drag to orbit, wheel or pinch to zoom, right-drag to pan. Toggle anything off to see what's under it.</p>
+<p class="sub">The main node as it will sit in the box: perfboard with the DevKit on its socket, connectors, filters, underside wires, the four modules standing in their headers on the shelf, and the TFT on its ribbon. Drag to orbit, wheel or pinch to zoom, right-drag to pan. Toggle anything off to see what's under it.</p>
 <div class="wrap">
   <div class="rail">
     <h2>View</h2><div class="btns"><button id="v-iso" aria-pressed="true">Iso</button><button id="v-top">Top</button><button id="v-under">Underside</button><button id="v-side">Side</button></div>
@@ -59,14 +59,14 @@ button[aria-pressed="true"] { background:var(--accent); color:var(--bg); border-
     <label class="t"><input type="checkbox" data-g="buses" checked><span class="sw" style="background:#c9a227"></span>Bare bus wires (underside)</label>
     <label class="t"><input type="checkbox" data-g="wires" checked><span class="sw" style="background:#1e88e5"></span>Insulated wires (underside)</label>
     <label class="t"><input type="checkbox" data-g="labels" checked><span class="sw" style="background:#fff"></span>Labels</label>
-    <h2>Modules on leads</h2>
+    <h2>Modules</h2>
     <label class="t"><input type="checkbox" data-g="sht41" checked><span class="sw" style="background:#2e7d32"></span>SHT41</label>
     <label class="t"><input type="checkbox" data-g="rtc" checked><span class="sw" style="background:#1f5fa8"></span>DS3231</label>
     <label class="t"><input type="checkbox" data-g="sd" checked><span class="sw" style="background:#1f5fa8"></span>SD reader</label>
     <label class="t"><input type="checkbox" data-g="buzzer" checked><span class="sw" style="background:#1f5fa8"></span>Buzzer</label>
     <label class="t"><input type="checkbox" data-g="tft" checked><span class="sw" style="background:#2e7d32"></span>TFT + encoder</label>
-    <label class="t"><input type="checkbox" data-g="leads" checked><span class="sw" style="background:#d81b60"></span>Module leads</label>
-    <h2>Scale</h2><p class="sub" style="font-size:12px">Board 7 × 9 cm, holes 2.54 mm apart. Modules are placed roughly where they will sit on their standoffs; the TFT floats at lid height.</p>
+    <label class="t"><input type="checkbox" data-g="leads" checked><span class="sw" style="background:#d81b60"></span>TFT ribbon</label>
+    <h2>Scale</h2><p class="sub" style="font-size:12px">Board 14 × 7.5 cm (cut from 15 × 9), holes 2.54 mm apart. The modules stand in their headers on the shelf; the TFT floats at lid height.</p>
   </div>
   <div class="stage"><canvas id="c"></canvas><div class="hint" id="hint">drag: orbit · wheel: zoom · right-drag: pan</div></div>
 </div>
@@ -96,7 +96,7 @@ function boardTexture(bottom) {
     g.fillStyle = "#3a3020"; g.beginPath(); g.arc(x, y, 0.5 * s, 0, 7); g.fill();
   }
   g.fillStyle = "#555"; g.font = `${2 * s}px monospace`; g.textAlign = "center";
-  for (const c of [1, 5, 10, 15, 20, 25, 30, 34]) g.fillText(c, (hx(c) + BW / 2) * s, 1.9 * s);
+  for (const c of [1, 5, 10, 15, 20, 25, 30, 34, 40, 45, 50, 54]) g.fillText(c, (hx(c) + BW / 2) * s, 1.9 * s);
   for (const r of [1, 5, 10, 15, 20, 25, 28]) g.fillText(r, 1.2 * s, (hz(r) + BD / 2) * s + 0.7 * s);
   const t = new THREE.CanvasTexture(cv); if (bottom) { t.wrapS = THREE.RepeatWrapping; t.repeat.x = -1; } return t;
 }
@@ -152,6 +152,14 @@ for (const w of D.wires) {
 const rainbow = [0xd32f2f, 0xf57c00, 0xfbc02d, 0x388e3c, 0x1976d2, 0x7b1fa2, 0x6d4c41, 0x455a64, 0xc2185b, 0x00897b, 0x5d4037, 0x9e9d24];
 for (const m of D.modules) {
   const [c, r, n] = D.headers[m.hdr]; const [w, d, h] = m.size; const lift = m.lift || 0;
+  if (m.stand || m.flat) {   // on the shelf: plugged straight into its header
+    const cx = (hx(c) + hx(c + n - 1)) / 2, zr = hz(r), top = BT / 2 + 8.5, m3 = mat(parseInt(m.color.slice(1), 16));
+    if (m.stand) { box(w, d, 1.6, m3, cx, top + d / 2, zr, m.id); label(m.name, cx, top + d + 4, zr, m.id);
+      if (m.id === "sd") box(14, 14, 2.5, mat(0xaaaaaa, { metalness: .6 }), cx, top + 14, zr - 2, m.id);
+      if (m.id === "rtc") { const bat = new THREE.Mesh(new THREE.CylinderGeometry(6, 6, 3, 24), mat(0x444444)); bat.rotation.x = Math.PI / 2; bat.position.set(cx + 6, top + 11, zr - 2.5); G(m.id).add(bat); } }
+    else { box(w, 1.6, d, m3, cx, top + 0.8, zr + 2 + d / 2, m.id); const can = new THREE.Mesh(new THREE.CylinderGeometry(6, 6, 9, 24), black); can.position.set(cx, top + 1.6 + 4.5, zr + 2 + d / 2 + 3); G(m.id).add(can); label(m.name, cx, top + 14, zr + 2 + d / 2, m.id); }
+    continue;
+  }
   const x = m.pos[0], z = m.pos[1], y = -BT / 2 - 6 + lift;          // modules sit on 6 mm standoffs on the box floor, below the perfboard's plane
   box(w, h, d, mat(parseInt(m.color.slice(1), 16)), x, y, z, m.id);
   box(n * P, 2.5, P, black, x, y + h / 2 + 1.25, z - d / 2 + 2, m.id);                 // the module's header

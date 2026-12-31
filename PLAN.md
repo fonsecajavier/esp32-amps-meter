@@ -130,13 +130,12 @@ Everything that crosses the wall of the box, so no cable glands are needed:
 | SHT41 | Inside the box, on its header lead (decided 2026-12-24, reverses the earlier "outside" plan) | none | Reads the box's own climate: electronics temperature (the one heat risk in the project) and internal humidity (condensation warning). Labelled "box" on the top bar. A sealed box runs several °C above the room and reads RH low, so this is not the room's climate. For the room itself, add a probe later (DS18B20 for temperature; SHT40 probe for temperature + humidity) on its own header, GPIO2 free. |
 | TFT + encoder + KEY0 | Estardyn module on the inside of the clear lid, screen facing out (`docs/img/05-lid-and-box.png`) | ~7 mm hole for the encoder shaft; 4x 3 mm (or 2.5 mm) holes at the module corners; optional pen hole over KEY0 | Nylon screw standoffs from the kit (flat-head screw outside, standoff inside), length = encoder body height (measure; the kit's 5-15 mm sizes plus a washer let you match it) so the shaft passes through the lid and its nut holds the module. Nylon rather than snap-in here: a thin hex column and a small screw head are far less visible through the clear lid than 10 mm tape squares. No display cutout. WS2812B status LEDs also show through the lid. |
 
-Perfboard placement proposal: `docs/img/07-perfboard.png` (7 x 9 cm: DevKit socket on two
+Perfboard placement: `docs/img/07-perfboard.png` (the 15 x 9 cm board cut to 14 x 7.5 cm, 54 x 28 holes; the circuit in columns 1-34, a module shelf in columns 36-54 where the SHT41, DS3231, SD reader and buzzer stand in their female headers; DevKit socket on two
 1x22 female headers, 3V3/GND buses, the hold-up capacitors C6 + C7 (2 x 10 000 µF across the 5 V
 bus) and the R8/R9 divider to GPIO2 (the USB-C pigtail plugs straight into the DevKit's USB
 port, carrying power, uploads and the serial console through the panel; the 5 V bus is fed
 from the DevKit's 5V pin), clamp front end with four KF128 2.54 mm screw terminals for the jack leads (one end soldered to the lugs, twisted pair, tinned end screwed in), and female
-headers for the SHT41, DS3231, SD reader, buzzer and the TFT ribbon; the modules
-themselves sit on standoffs in the box). Each clamp channel has a 1 kΩ + 100 nF low-pass
+headers for the SHT41, DS3231, SD reader, buzzer and the TFT ribbon). Each clamp channel has a 1 kΩ + 100 nF low-pass
 (tip → 1k → GPIO, cap to GND; added 2026-12-24 after the breadboard test halved the idle
 noise). Underside wiring, hole to hole, with a mirrored drawing: `docs/perfboard-wiring.md`.
 Step-by-step soldering guide with a test per step: `docs/perfboard-build.html`.
@@ -164,8 +163,7 @@ the LEFT wall (power comes from that side), 40 mm from the antenna; its extensio
 the bottom wall and comes up to the DevKit's USB port from the right, so it needs 30 cm. The
 four PJ-392A jacks on the BOTTOM wall under J1-J4, 15 mm apart, short twisted pairs to the
 screw terminals. Antenna rule applied: nothing metal within 2 cm of the DevKit's left end;
-the capacitor cans are the closest at 12 mm. Still to do in the wiring data: move J_SHT41,
-J_RTC, J_SD and J_BUZ from rows 18/22 to the module shelf (columns 36-54) and regenerate.
+the capacitor cans are the closest at 12 mm. Done in the wiring data the same day: J_SHT41 (50,22), J_RTC (42,27), J_SD (43,19), J_BUZ (46,3); the 3V3 and GND buses now run to column 53; still 60 wires.
 
 Rejected: cable glands for the clamp leads (the plugs would have to be cut off) and for
 the USB-C cable (a gland that passes the plug can't seal around the 4 mm cable). A cut

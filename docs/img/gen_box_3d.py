@@ -11,9 +11,9 @@ P = 2.54
 box = {"W": 175, "H": 125, "D": 75, "wall": 2, "lid": 25, "column": 20}      # outer size, wall, lid depth, corner column
 # Perfboard: 15 x 9 cm, 54 x 33 holes, cut to 140 mm (the 10 mm strip of long pads on the antenna side
 # goes), centred in the box, 6 x 6 mm corner notches for the screw columns, on 6 mm standoffs.
-board = {"W": 140, "H": 90, "x": 17.5, "y": 17.5, "z": 8, "cols": 54, "rows": 33, "hole0": [2.0, 4.35], "notch": 6}
-# The 34 x 28 wiring design sits at physical columns 1-34, rows 3-30 (design row r -> physical r + 2).
-ROW0 = 2
+board = {"W": 140, "H": 75, "x": 17.5, "y": 25, "z": 8, "cols": 54, "rows": 28, "hole0": [2.0, 3.2], "notch": 0}
+# The 34 x 28 wiring design sits at physical columns 1-34; the board is cut to 28 rows, so design = physical.
+ROW0 = 0
 def hole(c, r):   # physical hole -> box x, y
     return [board["x"] + board["hole0"][0] + (c - 1) * P, board["y"] + board["hole0"][1] + (r - 1) * P]
 def dh(c, r): return hole(c, r + ROW0)   # design hole -> box x, y
@@ -27,8 +27,8 @@ layout = {
   # module PCB stands vertically in its header, plate along x; "flat" = lies on the board.
   "modules": [
     {"id": "sd",     "name": "SD reader",  "pins": 6, "size": [22, 24], "hdr": [43, 19], "stand": True,  "color": "#1f5fa8"},
-    {"id": "rtc",    "name": "DS3231",     "pins": 4, "size": [38, 22], "hdr": [40, 27], "stand": True,  "color": "#1f5fa8"},
-    {"id": "sht41",  "name": "SHT41",      "pins": 4, "size": [13, 11], "hdr": [49, 33], "stand": True,  "color": "#2e7d32"},
+    {"id": "rtc",    "name": "DS3231",     "pins": 4, "size": [38, 22], "hdr": [42, 27], "stand": True,  "color": "#1f5fa8"},
+    {"id": "sht41",  "name": "SHT41",      "pins": 4, "size": [13, 11], "hdr": [50, 22], "stand": True,  "color": "#2e7d32"},
     {"id": "buzzer", "name": "Buzzer",     "pins": 3, "size": [18, 30], "hdr": [46, 3],  "stand": False, "color": "#1f5fa8"},
   ],
   "tft": {"size": [58, 40], "center": [87.5, 55], "standoff": 8, "knob": [22, -12], "key0": [22, 8]},   # in the lid, screen out
@@ -73,7 +73,7 @@ button[aria-pressed="true"] { background:var(--accent); color:var(--bg); border-
     <label class="t"><input type="checkbox" data-g="lid" checked><span class="sw" style="background:#cfe3ef"></span>Clear lid</label>
     <label class="t"><input type="checkbox" data-g="keepout" checked><span class="sw" style="background:#e57373"></span>Antenna keep-out</label>
     <h2>Board</h2>
-    <label class="t"><input type="checkbox" data-g="board" checked><span class="sw" style="background:#d9c58a"></span>Perfboard (14 x 9 cm, notched)</label>
+    <label class="t"><input type="checkbox" data-g="board" checked><span class="sw" style="background:#d9c58a"></span>Perfboard (cut to 14 x 7.5 cm)</label>
     <label class="t"><input type="checkbox" data-g="devkit" checked><span class="sw" style="background:#1f2a44"></span>DevKit</label>
     <label class="t"><input type="checkbox" data-g="passives" checked><span class="sw" style="background:#1f3a8a"></span>Hold-up capacitors, terminals, headers</label>
     <h2>Modules</h2>
@@ -89,7 +89,7 @@ button[aria-pressed="true"] { background:var(--accent); color:var(--bg); border-
     <label class="t"><input type="checkbox" data-g="labels" checked><span class="sw" style="background:#fff"></span>Labels</label>
     <h2>Notes</h2>
     <ul class="notes">
-      <li>Board cut to 140 mm: the strip of long pads on the antenna side goes. Six-millimetre notches at the four corners clear the screw columns.</li>
+      <li>Board cut to 140 x 75 mm (54 x 28 holes): the strip of long pads on the antenna side and the last five rows go. It then clears the screw columns with no notches.</li>
       <li>Wiring design unchanged at columns 1-34. Modules plug into female headers in columns 36-54 instead of hanging on leads.</li>
       <li>Nothing metal within 2 cm of the antenna end: USB port low on the left wall, TFT centred, capacitors below the DevKit.</li>
       <li>USB-C extension needs 30 cm: it runs along the bottom wall and comes up behind the DevKit's USB port.</li>
@@ -143,7 +143,7 @@ function boardTexture() {
 { const mats = [mat(0xb9b5a3), mat(0xb9b5a3), new THREE.MeshStandardMaterial({ map: boardTexture(), roughness: .8 }), mat(0xc9b878), mat(0xb9b5a3), mat(0xb9b5a3)];
   const b = new THREE.Mesh(new THREE.BoxGeometry(BD.W, 1.6, BD.H), mats); b.position.set(X(BD.x + BD.W / 2), BD.z + 0.8, Z(BD.y + BD.H / 2)); G("board").add(b);
   const n = BD.notch;
-  for (const [nx, ny] of [[BD.x, BD.y], [BD.x + BD.W - n, BD.y], [BD.x, BD.y + BD.H - n], [BD.x + BD.W - n, BD.y + BD.H - n]]) slab(nx, nx + n, ny, ny + n, BD.z - 0.1, BD.z + 1.7, mat(0xbdbdb8), "board");   // notch: shows the column
+  if (n) for (const [nx, ny] of [[BD.x, BD.y], [BD.x + BD.W - n, BD.y], [BD.x, BD.y + BD.H - n], [BD.x + BD.W - n, BD.y + BD.H - n]]) slab(nx, nx + n, ny, ny + n, BD.z - 0.1, BD.z + 1.7, mat(0xbdbdb8), "board");   // notch: shows the column
   for (const [sx, sy] of [[BD.x + 10, BD.y + 10], [BD.x + BD.W - 10, BD.y + 10], [BD.x + 10, BD.y + BD.H - 10], [BD.x + BD.W - 10, BD.y + BD.H - 10]]) cyl(sx, sy, w, BD.z, 2.5, mat(0xeeeeee), "board");   // standoffs
 }
 const zb = BD.z + 1.6;   // board top

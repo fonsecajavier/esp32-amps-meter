@@ -5,7 +5,7 @@ placement and wiring data as the perfboard drawings: same 2.54 mm grid, same pos
 footprint as plain 1.6 mm through-hole pads, the full netlist (45 nets), the three buses and the
 5 V bus as copper on B.Cu, and all 60 wires routed by a small two-layer grid router (0.4 mm
 tracks, 0.7/0.3 mm vias, 1.27 mm routing grid, 0.2 mm clearance kept from other-net pads).
-Four 3.2 mm mounting holes at the corner grid positions. Board outline 88.9 x 73.7 mm.
+Four 3.2 mm mounting holes at the corner grid positions. Board outline 139.7 x 73.7 mm (the 15 x 9 cm perfboard cut to 54 x 28 holes; module headers on the shelf at columns 36-54).
 
 Open the `.kicad_pcb` in KiCad 8 (File > Open; the `.kicad_pro` beside it is a minimal project
 file). There is no schematic: the netlist lives in the board. Run DRC to confirm; the routing

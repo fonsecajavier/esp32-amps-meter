@@ -14,7 +14,7 @@ wires = [{"n": i, "net": net, "a": a, "ha": list(ha), "b": b, "hb": list(hb), "c
 buses = [{"name": n, "a": list(a), "b": list(b), "c": c} for n, a, b, c in ns["BUSES"]]
 bridges = [{"name": n, "a": list(a), "b": list(b)} for n, a, b in ns["BRIDGES"]]
 dk = {k: list(v) for k, v in ns["DK"].items() if ":" in k}
-headers = {"J_DK top": [4, 3, 22], "J_DK bottom": [4, 12, 22], "J_SHT41": [23, 18, 4], "J_RTC": [28, 18, 4], "J_SD": [23, 22, 6], "J_BUZ": [30, 22, 3], "J_TFT": [22, 27, 12]}
+headers = {"J_DK top": [4, 3, 22], "J_DK bottom": [4, 12, 22], "J_SHT41": [50, 22, 4], "J_RTC": [42, 27, 4], "J_SD": [43, 19, 6], "J_BUZ": [46, 3, 3], "J_TFT": [22, 27, 12]}
 terminals = {"J1": [14, 27, 2], "J2": [16, 27, 2], "J3": [18, 27, 2], "J4": [20, 27, 2]}
 parts = {"R1 10k": [12, 15, 12, 20], "R2 10k": [12, 22, 12, 26], "C1 100uF": [16, 20, 17, 20], "C6 10000uF": [4, 18, 7, 18], "C7 10000uF": [4, 25, 7, 25], "R8 10k": [10, 17, 10, 20], "R9 10k": [10, 21, 10, 24],
          "R4 1k": [14, 25, 14, 23], "R5 1k": [16, 25, 16, 23], "R6 1k": [18, 25, 18, 23], "R7 1k": [20, 25, 20, 23],
@@ -30,7 +30,7 @@ STEPS = [
    "test": ["Pull the DevKit out and push it back in: straight, no force on one side.",
             "Multimeter in continuity: the DevKit's 3V3 pin (top row, column 4) to that header's solder tail under the board. Beep. Same for GND (top row, column 25)."]},
   {"id": "buses", "title": "Power buses", "side": "under", "buses": ["3V3 bus", "GND bus", "5 V bus"], "wires": wsel(lambda w: w["a"] in ("DevKit 3V3", "DevKit GND (top row)", "DevKit 5V")),
-   "do": ["Underside. Lay a bare wire along row 15 from column 2 to 33 and solder it at every hole it will feed (the list marks them); same along row 16 for GND, and along row 14 from column 2 to 24 for 5 V. Keep the three parallel and apart: rows 14, 15 and 16 are neighbours.",
+   "do": ["Underside. Lay a bare wire along row 15 from column 2 to 53 and solder it at every hole it will feed (the list marks them); same along row 16 for GND, and along row 14 from column 2 to 24 for 5 V. Keep the three parallel and apart: rows 14, 15 and 16 are neighbours.",
           "Then the three insulated wires from the DevKit socket tails: 3V3 (column 4, row 3) to the 3V3 bus at (4,15); GND (column 25, row 3) to the GND bus at (25,16); 5V (column 24, row 3) to the 5 V bus at (24,14)."],
    "test": ["Ohms between each pair of buses with nothing plugged in: open (OL). Anything under a few kΩ is a bridge between two rows: find it before powering.",
             "DevKit in, USB power on: 3.3 V between the 3V3 and GND buses and about 5 V between the 5 V and GND buses, measured at the far ends."]},
@@ -60,29 +60,29 @@ for k in range(4):
                "Clamp the fan with the Kill-A-Watt in series: `cal %d <reference/raw>`, then record the factor in docs/calibration.md." % (k + 1)]})
 STEPS += [
   {"id": "i2c", "title": "I2C headers (SHT41, DS3231)", "side": "top", "headers": ["J_SHT41", "J_RTC"], "wires": wsel(starts("J_SHT41", "J_RTC")),
-   "do": ["Top side: two 1x4 female headers at row 18, columns 23-26 (J_SHT41) and 28-31 (J_RTC). Pin order on both: 3V3, GND, SDA, SCL.",
+   "do": ["Top side, on the module shelf: two 1x4 female headers, J_SHT41 at row 22, columns 50-53 and J_RTC at row 27, columns 42-45. Pin order on both: 3V3, GND, SDA, SCL. The modules will stand up in them, boards along the row, so leave the rows above each header clear.",
           "Underside: each header's 3V3 and GND to the buses; J_SHT41's SDA to GPIO8 and SCL to GPIO9 on the socket; J_RTC's SDA and SCL chained to J_SHT41's SDA and SCL pins."],
    "test": ["Ohms, power off: 3V3 pin of each header to the 3V3 bus 0 Ω; GND likewise; 3V3 to GND open.",
-            "Plug the SHT41 lead into J_SHT41 and the DS3231 lead into J_RTC, power on: `i2c` prints `0x44 0x57 0x68`. The top bar shows the climate and the clock."]},
+            "Plug the SHT41 into J_SHT41 and the DS3231 into J_RTC (battery holder facing away from the SD header), power on: `i2c` prints `0x44 0x57 0x68`. The top bar shows the climate and the clock."]},
   {"id": "sd", "title": "SD reader header", "side": "top", "headers": ["J_SD"], "wires": wsel(starts("J_SD")),
-   "do": ["Top side: 1x6 female header at row 22, columns 23-28: 3V3, GND, CS, SCK, MOSI, MISO.",
+   "do": ["Top side, on the shelf: 1x6 female header at row 19, columns 43-48: 3V3, GND, CS, SCK, MOSI, MISO. The reader stands in it with the card slot up.",
           "Underside: 3V3 and GND to the buses; CS to GPIO47, SCK to GPIO39, MOSI to GPIO40, MISO to GPIO42, all on the socket's bottom row."],
    "test": ["Ohms: each signal pin to its DevKit pin 0 Ω, and no signal pin to 3V3 or GND.",
-            "Plug the reader's lead with a card in it, power on: `sd` prints `ok` with the card size. `tail fine 3` after a few minutes shows rollup lines."]},
+            "Plug the reader in with a card in it, power on: `sd` prints `ok` with the card size. `tail fine 3` after a few minutes shows rollup lines."]},
   {"id": "buzzer", "title": "Buzzer header", "side": "top", "headers": ["J_BUZ"], "wires": wsel(starts("J_BUZ")),
-   "do": ["Top side: 1x3 female header at row 22, columns 30-32: 3V3, GND, I/O.", "Underside: 3V3 and GND to the buses; I/O to GPIO41 on the socket's bottom row."],
-   "test": ["Plug the MH-FMD module's lead, power on: the boot melody plays. If it buzzes continuously the I/O wire is on the wrong pin or the module's VCC is on 5V."]},
+   "do": ["Top side, on the shelf: 1x3 female header at row 3, columns 46-48: 3V3, GND, I/O. The MH-FMD's right-angle pins go in and the module lies flat towards row 15.", "Underside: 3V3 and GND to the buses; I/O to GPIO41 on the socket's bottom row."],
+   "test": ["Plug the MH-FMD in, power on: the boot melody plays. If it buzzes continuously the I/O wire is on the wrong pin or the module's VCC is on 5V."]},
   {"id": "tft", "title": "TFT ribbon header", "side": "top", "headers": ["J_TFT"], "wires": wsel(starts("J_TFT")),
    "do": ["Top side: 1x12 female header at row 27, columns 22-33, in the module's pin order: VDD, GND, SCL, SDA, CS, DC, RES, BLK, TRA, TRB, PSH, K0.",
           "Underside: VDD and GND to the buses; the ten signals to their DevKit pins as listed. These are the longest wires: lay them flat, away from the clamp area on the left."],
    "test": ["Ohms: every signal pin to its DevKit pin 0 Ω; none to 3V3 or GND; adjacent pins not shorted (12 pins close together: check neighbours).",
             "Plug the ribbon, power on: the colour test, then the panel. Turn the encoder: the highlight moves; push: expands; K0 on the grid: Settings."]},
   {"id": "final", "title": "Everything together", "side": "top",
-   "do": ["All leads plugged, DevKit in, card in, clamps on their jacks. Zip-tie or hot-glue each plug once the checks below pass. Note the big capacitor's height when the lid goes on.",
+   "do": ["All modules in their headers, the TFT ribbon plugged, DevKit in, card in, clamps on their jacks. Zip-tie or hot-glue each plug once the checks below pass. Note the big capacitor's height when the lid goes on.",
           "Record the four calibration factors in docs/calibration.md and the mid-rail voltage measured on this board."],
    "test": ["`h` lists the commands; `s` shows the settings and factors; `i2c`, `sd`, `clamps` all report their devices; the top bar shows clock, climate and WiFi; the grid shows four frames reading 0.00 with OFF badges when nothing is clamped."]},
 ]
-data = json.dumps({"wires": wires, "buses": buses, "bridges": bridges, "dk": dk, "headers": headers, "terminals": terminals, "parts": parts, "steps": STEPS, "cols": 34, "rows": 28})
+data = json.dumps({"wires": wires, "buses": buses, "bridges": bridges, "dk": dk, "headers": headers, "terminals": terminals, "parts": parts, "steps": STEPS, "cols": 54, "rows": 28})
 
 html = """<title>Perfboard Build Guide</title>
 <meta name="claude:viewport-fit-sides" content="cover">

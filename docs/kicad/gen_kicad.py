@@ -8,7 +8,7 @@ sys.argv = ["x", os.devnull]
 with contextlib.redirect_stdout(io.StringIO()):
     exec(open(os.path.join(here, "..", "img", "draw_perfboard_wiring.py")).read(), ns)
 W, BUSES, BRIDGES, DK = ns["W"], ns["BUSES"], ns["BRIDGES"], ns["DK"]
-COLS, ROWS, P = 34, 28, 2.54
+COLS, ROWS, P = 54, 28, 2.54
 BW, BD = (COLS + 1) * P, (ROWS + 1) * P                     # board outline (mm)
 X = lambda c: round(c * P, 2)
 Y = lambda r: round(r * P, 2)
@@ -20,8 +20,8 @@ def header(ref, c, r, n, names=None):
     parts.append((ref, f"1x{n} female header", "hdr", [(c + i, r, names[i] if names else str(i + 1)) for i in range(n)]))
 header("J_DK1", 4, 3, 22, ["3V3", "3V3b", "RST", "IO4", "IO5", "IO6", "IO7", "IO15", "IO16", "IO17", "IO18", "IO8", "IO3", "IO46", "IO9", "IO10", "IO11", "IO12", "IO13", "IO14", "5V", "GND"])
 header("J_DK2", 4, 12, 22, ["GND", "TX", "RX", "IO1", "IO2", "IO42", "IO41", "IO40", "IO39", "IO38", "IO37", "IO36", "IO35", "IO0", "IO45", "IO48", "IO47", "IO21", "IO20", "IO19", "GNDb", "GNDc"])
-header("J_SHT41", 23, 18, 4, ["3V3", "GND", "SDA", "SCL"]); header("J_RTC", 28, 18, 4, ["3V3", "GND", "SDA", "SCL"])
-header("J_SD", 23, 22, 6, ["3V3", "GND", "CS", "SCK", "MOSI", "MISO"]); header("J_BUZ", 30, 22, 3, ["3V3", "GND", "IO"])
+header("J_SHT41", 50, 22, 4, ["3V3", "GND", "SDA", "SCL"]); header("J_RTC", 42, 27, 4, ["3V3", "GND", "SDA", "SCL"])
+header("J_SD", 43, 19, 6, ["3V3", "GND", "CS", "SCK", "MOSI", "MISO"]); header("J_BUZ", 46, 3, 3, ["3V3", "GND", "IO"])
 header("J_TFT", 22, 27, 12, ["VDD", "GND", "SCL", "SDA", "CS", "DC", "RES", "BLK", "TRA", "TRB", "PSH", "K0"])
 for k, c in enumerate([14, 16, 18, 20]): parts.append((f"J{k+1}", "clamp %d (KF128 2p)" % (k + 1), "term", [(c, 27, "TIP"), (c + 1, 27, "SLV")]))
 parts.append(("R1", "10k", "res", [(12, 15, "1"), (12, 20, "2")])); parts.append(("R2", "10k", "res", [(12, 22, "1"), (12, 26, "2")]))

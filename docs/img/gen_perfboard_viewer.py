@@ -18,14 +18,14 @@ wires = [{"n": i, "net": net, "a": a, "ha": list(ha), "b": b, "hb": list(hb), "c
 buses = [{"name": n, "a": list(a), "b": list(b), "c": c, "g": "3V3" if "3V3" in n else "GND" if "GND" in n else "midrail" if "mid" in n else "5V"} for n, a, b, c in ns["BUSES"]]
 dk = {k: list(v) for k, v in ns["DK"].items() if ":" in k}
 parts = {  # top-side parts for the top view: label, holes
-  "headers": [["J_DK top", 4, 3, 22], ["J_DK bottom", 4, 12, 22], ["J_SHT41", 23, 18, 4], ["J_RTC", 28, 18, 4], ["J_SD", 23, 22, 6], ["J_BUZ", 30, 22, 3], ["J_TFT", 22, 27, 12]],
+  "headers": [["J_DK top", 4, 3, 22], ["J_DK bottom", 4, 12, 22], ["J_SHT41", 50, 22, 4], ["J_RTC", 42, 27, 4], ["J_SD", 43, 19, 6], ["J_BUZ", 46, 3, 3], ["J_TFT", 22, 27, 12]],
   "terminals": [["J1", 14, 27, 2], ["J2", 16, 27, 2], ["J3", 18, 27, 2], ["J4", 20, 27, 2]],
   "parts": [["R1 10k", 12, 15, 12, 20], ["R2 10k", 12, 22, 12, 26], ["C1 100µF", 16, 20, 17, 20], ["C6 10000µF", 4, 18, 7, 18], ["C7 10000µF", 4, 25, 7, 25], ["R8 10k", 10, 17, 10, 20], ["R9 10k", 10, 21, 10, 24],
             ["R4 1k", 14, 25, 14, 23], ["R5 1k", 16, 25, 16, 23], ["R6 1k", 18, 25, 18, 23], ["R7 1k", 20, 25, 20, 23],
             ["C2 104", 14, 22, 15, 22], ["C3 104", 16, 22, 17, 22], ["C4 104", 18, 22, 19, 22], ["C5 104", 20, 22, 21, 22]],
   "bridges": [[14, 22, 14, 23], [16, 22, 16, 23], [18, 22, 18, 23], [20, 22, 20, 23], [10, 20, 10, 21]],
 }
-data = json.dumps({"wires": wires, "buses": buses, "dk": dk, "parts": parts, "cols": 34, "rows": 28})
+data = json.dumps({"wires": wires, "buses": buses, "dk": dk, "parts": parts, "cols": 54, "rows": 28})
 
 GROUPS = [("3V3", "3V3 (red)", "#e53935"), ("GND", "GND (black)", "#222"), ("5V", "5 V bus, optional (pink)", "#c2185b"),
           ("midrail", "1.65 V mid-rail (yellow)", "#e0b000"), ("clamps", "Clamp tips → GPIO4-7", "#2e9e4f"),

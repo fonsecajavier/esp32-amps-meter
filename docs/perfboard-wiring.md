@@ -35,15 +35,12 @@ The underside drawing `img/08-perfboard-underside.png` is mirrored: column 1 is 
 Hole coordinates are (column, row) as printed on the TOP-view drawing `img/07-perfboard.png`.
 The underside drawing `img/08-perfboard-underside.png` is mirrored: column 1 is on the RIGHT.
 
-Hole coordinates are (column, row) as printed on the TOP-view drawing `img/07-perfboard.png`.
-The underside drawing `img/08-perfboard-underside.png` is mirrored: column 1 is on the RIGHT.
-
 ## Bare bus wires (uninsulated, soldered at each hole they pass)
 
 | Bus | From | To | Colour in drawing |
 |---|---|---|---|
-| 3V3 bus | (2, 15) | (33, 15) | red |
-| GND bus | (2, 16) | (33, 16) | black |
+| 3V3 bus | (2, 15) | (53, 15) | red |
+| GND bus | (2, 16) | (53, 16) | black |
 | mid-rail bus | (12, 21) | (21, 21) | yellow |
 | 5 V bus | (2, 14) | (24, 14) | pink |
 
@@ -92,23 +89,23 @@ The underside drawing `img/08-perfboard-underside.png` is mirrored: column 1 is 
 | 29 | clamp 4 tip | filter node (R7 top leg) | (20, 23) | DevKit GPIO7 | (10, 3) | insulated |
 | 30 | GND | C5 − leg | (21, 22) | GND bus | (21, 16) | insulated |
 | 31 | mid-rail | J4 sleeve | (21, 27) | mid-rail bus | (21, 21) | insulated |
-| 32 | 3V3 | J_SHT41 3V3 | (23, 18) | 3V3 bus | (23, 15) | insulated |
-| 33 | GND | J_SHT41 GND | (24, 18) | GND bus | (24, 16) | bare, along column 24 |
-| 34 | 3V3 | J_RTC 3V3 | (28, 18) | 3V3 bus | (28, 15) | insulated |
-| 35 | GND | J_RTC GND | (29, 18) | GND bus | (29, 16) | bare, along column 29 |
-| 36 | SDA | J_SHT41 SDA | (25, 18) | DevKit GPIO8 | (15, 3) | insulated |
-| 37 | SCL | J_SHT41 SCL | (26, 18) | DevKit GPIO9 | (18, 3) | insulated |
-| 38 | SDA | J_RTC SDA | (30, 18) | J_SHT41 SDA | (25, 18) | insulated |
-| 39 | SCL | J_RTC SCL | (31, 18) | J_SHT41 SCL | (26, 18) | insulated |
-| 40 | 3V3 | J_SD 3V3 | (23, 22) | 3V3 bus | (22, 15) | insulated |
-| 41 | GND | J_SD GND | (24, 22) | GND bus | (21, 16) | insulated |
-| 42 | SD CS | J_SD CS | (25, 22) | DevKit GPIO47 | (20, 12) | insulated |
-| 43 | SD SCK | J_SD SCK | (26, 22) | DevKit GPIO39 | (12, 12) | insulated |
-| 44 | SD MOSI | J_SD MOSI | (27, 22) | DevKit GPIO40 | (11, 12) | insulated |
-| 45 | SD MISO | J_SD MISO | (28, 22) | DevKit GPIO42 | (9, 12) | insulated |
-| 46 | 3V3 | J_BUZ 3V3 | (30, 22) | 3V3 bus | (30, 15) | insulated |
-| 47 | GND | J_BUZ GND | (31, 22) | GND bus | (31, 16) | insulated |
-| 48 | buzzer | J_BUZ I/O | (32, 22) | DevKit GPIO41 | (10, 12) | insulated |
+| 32 | 3V3 | J_SHT41 3V3 | (50, 22) | 3V3 bus | (50, 15) | insulated |
+| 33 | GND | J_SHT41 GND | (51, 22) | GND bus | (51, 16) | bare, along column 51 |
+| 34 | 3V3 | J_RTC 3V3 | (42, 27) | 3V3 bus | (42, 15) | insulated |
+| 35 | GND | J_RTC GND | (43, 27) | GND bus | (43, 16) | insulated |
+| 36 | SDA | J_SHT41 SDA | (52, 22) | DevKit GPIO8 | (15, 3) | insulated |
+| 37 | SCL | J_SHT41 SCL | (53, 22) | DevKit GPIO9 | (18, 3) | insulated |
+| 38 | SDA | J_RTC SDA | (44, 27) | J_SHT41 SDA | (52, 22) | insulated |
+| 39 | SCL | J_RTC SCL | (45, 27) | J_SHT41 SCL | (53, 22) | insulated |
+| 40 | 3V3 | J_SD 3V3 | (43, 19) | 3V3 bus | (43, 15) | insulated |
+| 41 | GND | J_SD GND | (44, 19) | GND bus | (44, 16) | bare, along column 44 |
+| 42 | SD CS | J_SD CS | (45, 19) | DevKit GPIO47 | (20, 12) | insulated |
+| 43 | SD SCK | J_SD SCK | (46, 19) | DevKit GPIO39 | (12, 12) | insulated |
+| 44 | SD MOSI | J_SD MOSI | (47, 19) | DevKit GPIO40 | (11, 12) | insulated |
+| 45 | SD MISO | J_SD MISO | (48, 19) | DevKit GPIO42 | (9, 12) | insulated |
+| 46 | 3V3 | J_BUZ 3V3 | (46, 3) | 3V3 bus | (46, 15) | bare, along column 46 |
+| 47 | GND | J_BUZ GND | (47, 3) | GND bus | (47, 16) | insulated |
+| 48 | buzzer | J_BUZ I/O | (48, 3) | DevKit GPIO41 | (10, 12) | insulated |
 | 49 | TFT VDD | J_TFT VDD | (22, 27) | 3V3 bus | (32, 15) | insulated |
 | 50 | TFT GND | J_TFT GND | (23, 27) | GND bus | (32, 16) | insulated |
 | 51 | TFT SCL | J_TFT SCL | (24, 27) | DevKit GPIO12 | (21, 3) | insulated |
@@ -122,11 +119,11 @@ The underside drawing `img/08-perfboard-underside.png` is mirrored: column 1 is 
 | 59 | TFT PSH | J_TFT PSH | (32, 27) | DevKit GPIO18 | (14, 3) | insulated |
 | 60 | TFT K0 | J_TFT K0 | (33, 27) | DevKit GPIO21 | (21, 12) | insulated |
 
-14 wires can be bare solid core laid along a row or column (straight, nothing in the way); the other 46 are insulated.
+15 wires can be bare solid core laid along a row or column (straight, nothing in the way); the other 45 are insulated.
 
 60 wires + 4 buses.
 
-<!-- wrote /Users/javier.fonseca/.claude/jobs/922b987a/tmp/08.svg 898 846 -->
+<!-- wrote /Users/javier.fonseca/.claude/jobs/922b987a/tmp/08.svg 1338 846 -->
 ## How to work through it
 
 1. Solder the two DevKit headers first, mated to the DevKit so they line up, then every

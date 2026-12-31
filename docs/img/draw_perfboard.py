@@ -1,10 +1,10 @@
-# Perfboard placement proposal (7 x 9 cm, 2.54 mm grid, 34 x 26 holes), top view.
+# Perfboard placement (14 x 7.5 cm cut from the 15 x 9 board, 2.54 mm grid, 54 x 28 holes), top view.
 # Usage: python3 -I draw_perfboard.py out.svg
 import sys
 OUT = sys.argv[1]
 P = 22                      # px per hole
 C0, R0 = 70, 110            # px of hole (1,1)
-COLS, ROWS = 34, 28
+COLS, ROWS = 54, 28
 W, H = C0 + COLS * P + 420, R0 + ROWS * P + 150
 svg = []
 def add(s): svg.append(s)
@@ -26,7 +26,7 @@ rect(C0 - P, R0 - P, (COLS + 1) * P, (ROWS + 1) * P, "#d9c58a", "#8a7a55", 2, 6)
 for c in range(1, COLS + 1):
     for r in range(1, ROWS + 1):
         add(f'<circle cx="{X(c)}" cy="{Y(r)}" r="3" fill="#fff" stroke="#9a8a5a" stroke-width="0.6"/>')
-for c in (1, 5, 10, 15, 20, 25, 30, 34): text(X(c), R0 - P - 6, str(c), 9, "middle", fill="#666")
+for c in (1, 5, 10, 15, 20, 25, 30, 34, 40, 45, 50, 54): text(X(c), R0 - P - 6, str(c), 9, "middle", fill="#666")
 for r in (1, 5, 10, 15, 20, 25, 28): text(C0 - P - 8, Y(r) + 3, str(r), 9, "end", fill="#666")
 
 def header(c, r, n, labels, name, color="#222", vertical=False):
@@ -68,8 +68,8 @@ text(X(28), Y(10) + 2, "→ DevKit USB port: 5 V + data", 9, "start", "normal", 
 text(X(28), Y(11) + 2, "(flash + console through the lid)", 9, "start", "normal", "#1f2a44")
 
 # ---------------------------------------------------------------- buses (wire on the underside)
-line(X(2), Y(15), X(33), Y(15), RED, 4); text(X(33) + 10, Y(15) + 4, "3V3 bus (red)", 10, "start", "bold", RED)
-line(X(2), Y(16), X(33), Y(16), BLK, 4); text(X(33) + 10, Y(16) + 4, "GND bus", 10, "start", "bold", BLK)
+line(X(2), Y(15), X(53), Y(15), RED, 4); text(X(34) + 4, Y(15) - 5, "3V3 bus (red), to col 53", 9, "start", "bold", RED)
+line(X(2), Y(16), X(53), Y(16), BLK, 4); text(X(34) + 4, Y(16) + 12, "GND bus, to col 53", 9, "start", "bold", BLK)
 line(X(4), Y(15), X(4), Y(3), RED, 3); line(X(25), Y(16), X(25), Y(3), BLK, 3)   # from DevKit 3V3 / GND pins
 
 # ---------------------------------------------------------------- 5 V bus + hold-up (cap + divider)
@@ -115,15 +115,21 @@ text(X(14) - P / 2, Y(28) + 10, "J1..J4: 2-pin screw terminals (KF128, 2.54 mm);
 text(X(18), Y(17) + 4, "clamp front end + RC filters", 10, "start", "bold", "#333")
 
 # ---------------------------------------------------------------- connectors for the off-board modules
-header(23, 18, 4, ["3V3", "GND", "SDA", "SCL"], "J_SHT41", "#2e7d32")
-header(28, 18, 4, ["3V3", "GND", "SDA", "SCL"], "J_RTC", "#2e7d32")
-header(23, 22, 6, ["3V3", "GND", "CS", "SCK", "MOSI", "MISO"], "J_SD", "#1f5fa8")
-header(30, 22, 3, ["3V3", "GND", "I/O"], "J_BUZ", "#1f5fa8")
+header(50, 22, 4, ["3V3", "GND", "SDA", "SCL"], "J_SHT41", "#2e7d32")
+header(42, 27, 4, ["3V3", "GND", "SDA", "SCL"], "J_RTC", "#2e7d32")
+header(43, 19, 6, ["3V3", "GND", "CS", "SCK", "MOSI", "MISO"], "J_SD", "#1f5fa8")
+header(46, 3, 3, ["3V3", "GND", "I/O"], "J_BUZ", "#1f5fa8")
+# the module shelf: the modules stand in these headers (outlines show where their boards go)
+add(f'<rect x="{X(35.5)}" y="{Y(0.5)}" width="{19 * P}" height="{28 * P}" fill="none" stroke="#6b4a1a" stroke-width="1.5" stroke-dasharray="6 4"/>')
+text(X(45), Y(1) - 4, "module shelf: modules plug in and stand up", 9, "middle", "bold", "#6b4a1a")
+for lab, c, r, wmm in (("SD reader 22 mm", 45.5, 19, 22), ("DS3231 38 mm", 43.5, 27, 38), ("SHT41 13 mm", 51.5, 22, 13)):
+    add(f'<rect x="{X(c) - wmm / 2.54 * P / 2}" y="{Y(r) - 14}" width="{wmm / 2.54 * P}" height="5" fill="#1f5fa8" opacity="0.5"/>')
+add(f'<rect x="{X(43)}" y="{Y(4)}" width="{7 * P}" height="{11.8 * P}" rx="4" fill="#1f5fa8" opacity="0.25" stroke="#1f5fa8"/>'); text(X(46.5), Y(10), "MH-FMD buzzer, flat", 8, "middle", "bold", "#1f5fa8")
 header(22, 27, 12, ["VDD", "GND", "SCL", "SDA", "CS", "DC", "RES", "BLK", "TRA", "TRB", "PSH", "K0"], "J_TFT 1x12 (ribbon to the lid)", "#2e7d32")
 
 # ---------------------------------------------------------------- side notes
 nx = C0 + COLS * P + 40
-notes = [("Perfboard proposal (7 x 9 cm)", 15, "bold"),
+notes = [("Perfboard (15 x 9 cut to 14 x 7.5 cm)", 15, "bold"),
          ("", 6, ""),
          ("What's on it", 12, "bold"),
          ("• Nothing for USB: the panel pigtail plugs into the DevKit's", 11, ""),
@@ -138,8 +144,8 @@ notes = [("Perfboard proposal (7 x 9 cm)", 15, "bold"),
          ("• Clamp front end: R1, R2, C1, mid-rail, 4 tip/sleeve", 11, ""),
          ("  KF128 2.54 mm screw terminals; per channel a 1k + 100 nF", 11, ""),
          ("  low-pass (tip -> 1k -> GPIO, cap to GND): cuts SPI/WiFi hash.", 11, ""),
-         ("• Female headers for every off-board module: SHT41,", 11, ""),
-         ("  DS3231, SD reader, buzzer, TFT ribbon.", 11, ""),
+         ("• Female headers on the shelf (cols 36-54) for the SHT41,", 11, ""),
+         ("  DS3231, SD reader and buzzer; J_TFT for the lid ribbon.", 11, ""),
          ("", 6, ""),
          ("Nets per connector", 12, "bold"),
          ("J_SHT41, J_RTC: SDA → GPIO8, SCL → GPIO9 (in parallel).", 11, ""),
@@ -148,10 +154,10 @@ notes = [("Perfboard proposal (7 x 9 cm)", 15, "bold"),
          ("  TRA 13, TRB 14, PSH 18, K0 21.", 11, ""),
          ("", 6, ""),
          ("What's NOT on it", 12, "bold"),
-         ("• The modules themselves: they sit on snap-in standoffs", 11, ""),
-         ("  in the box and plug in with short leads.", 11, ""),
+         ("• The TFT: in the lid, on the J_TFT ribbon. The other four", 11, ""),
+         ("  modules stand in their headers on the shelf, columns 36-54.", 11, ""),
          ("• WS2812 level shifter (SN74AHCT125N) + LED header:", 11, ""),
-         ("  phase 3, room left at cols 30-33 rows 18-20.", 11, ""),
+         ("  phase 3, room left on the shelf (cols 36-41, rows 20-26).", 11, ""),
          ("", 6, ""),
          ("Signal wiring (underside, thin insulated wire)", 12, "bold"),
          ("Each connector pin to its GPIO as labelled. Clamp tips", 11, ""),
