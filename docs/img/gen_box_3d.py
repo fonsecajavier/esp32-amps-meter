@@ -31,7 +31,7 @@ layout = {
     {"id": "sht41",  "name": "SHT41",      "pins": 4, "size": [13, 11], "hdr": [50, 22], "stand": True,  "color": "#2e7d32"},
     {"id": "buzzer", "name": "Buzzer",     "pins": 3, "size": [18, 30], "hdr": [46, 3],  "stand": False, "color": "#1f5fa8"},
   ],
-  "tft": {"size": [58, 64], "center": [87.5, 56], "standoff": 8, "knob": [9, 28], "key0": [-8.5, 26], "pins": [26, -24]},   # in the lid, screen out; pins down the right edge
+  "tft": {"size": [58, 64], "center": [87.5, 56], "standoff": 8, "knob": [9, 22], "key0": [-8.5, 22], "pins": [26, -24]},   # in the lid, screen out; pins down the right edge
   "usbc": {"wall": "left", "y": 90, "z": 30, "plate": [24, 12]},
   "jacks": [{"x": 55 + 15 * i, "z": 30} for i in range(4)],              # bottom wall, PJ-392A
 }

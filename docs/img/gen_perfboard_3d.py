@@ -165,8 +165,8 @@ for (const m of D.modules) {
     box(tw, 1.6, td, mat(0x1e5aa8), x, y, z, m.id);
     box(48, 1.2, 34.5, mat(0x0a1a4a, { roughness: .2, metalness: .3 }), x - 2, y + 1.4, zt + 6 + 17.25, m.id);     // the 2" glass, upper part
     box(42, 0.4, 30, mat(0x123a7a, { roughness: .3 }), x + 1, y + 2.1, zt + 6 + 17.25, m.id);                       // active area
-    box(12, 5, 12, black, x - tw / 2 + 20.5, y + 3.3, zt + 58, m.id);                                              // KEY0
-    const knob = new THREE.Mesh(new THREE.CylinderGeometry(7.5, 7.5, 10, 28), black); knob.position.set(x - tw / 2 + 38, y + 5.8, zt + 60); G(m.id).add(knob);
+    box(12, 5, 12, black, x - tw / 2 + 20.5, y + 3.3, zt + 54, m.id);                                              // KEY0
+    const knob = new THREE.Mesh(new THREE.CylinderGeometry(7.5, 7.5, 8, 28), black); knob.position.set(x - tw / 2 + 38, y + 4.8, zt + 54); G(m.id).add(knob);
     for (const [hx2, hz2] of [[-tw / 2 + 4, 4], [tw / 2 - 4, 4], [-tw / 2 + 4, td - 4], [tw / 2 - 4, td - 4]]) { const h = new THREE.Mesh(new THREE.CylinderGeometry(1.6, 1.6, 2, 16), mat(0xeeeeee)); h.position.set(x + hx2, y, zt + hz2); G(m.id).add(h); }
     for (let i = 0; i < n; i++) {
       const px = x + tw / 2 - 3, pz = zt + 8 + i * P;
