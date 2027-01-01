@@ -8,6 +8,8 @@ Interactive versions, both generated from the same data:
   step, board highlighting the current step, ticks saved in the browser). Published copy:
   https://claude.ai/artifact/Ebr5saEnBwfxMUWpqje5s4 . Regenerate:
   `python3 -I img/gen_perfboard_build.py perfboard-build.html`.
+- `usbc-hole.html`: animated steps for the USB-C port slot in the box wall (mark, drill, file, fit).
+  Published copy: https://claude.ai/artifact/AXzFZyece7cKwBLqdXh6fx .
 - `box-3d.html`: the enclosure layout in 3D (box, cut perfboard, modules on the shelf, TFT in
   the lid, penetrations, cables, antenna keep-out). Published copy:
   https://claude.ai/artifact/LVAuaeyZBwxPYgnWVYzqZ6 . Regenerate: `python3 -I img/gen_box_3d.py box-3d.html`.

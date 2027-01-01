@@ -1,0 +1,126 @@
+<title>USB-C Port Opening</title>
+<meta name="claude:viewport-fit-sides" content="cover">
+<link rel="stylesheet" href="https://fonts.googleapis.com/css2?family=Inter:wght@400;600&family=Space+Grotesk:wght@500;700&display=swap">
+<style>
+/* layout: a scaled drawing of a patch of the box wall (1 mm = 14 px) with one caption and a step strip under it */
+:root { --bg:#f3f2ee; --fg:#1d1c18; --muted:#6a675e; --panel:#fbfaf6; --line:#d6d2c6; --accent:#1e5aa8;
+  --wall:#c9c9c4; --wall-edge:#9b9b95; --tape:#e8d37a; --hole:#2a2a28; --ink:#b3261e; --tool:#5b6770; --plate:#4a4e55;
+  --display:"Space Grotesk","Helvetica Neue",Arial,sans-serif; --body:"Inter","Helvetica Neue",Arial,sans-serif; --mono:"JetBrains Mono",Menlo,Consolas,monospace }
+@media (prefers-color-scheme: dark) { :root:not([data-theme="light"]) { --bg:#16160f; --fg:#ece9de; --muted:#a39f92; --panel:#1f1e17; --line:#3a392e; --accent:#7fb0ff;
+  --wall:#6d6d68; --wall-edge:#9b9b95; --tape:#c9b45a; --hole:#0c0c0a; --ink:#ff7b6e; --tool:#9aa6b0; --plate:#8b9099; color-scheme:dark } }
+:root[data-theme="dark"] { --bg:#16160f; --fg:#ece9de; --muted:#a39f92; --panel:#1f1e17; --line:#3a392e; --accent:#7fb0ff;
+  --wall:#6d6d68; --wall-edge:#9b9b95; --tape:#c9b45a; --hole:#0c0c0a; --ink:#ff7b6e; --tool:#9aa6b0; --plate:#8b9099; color-scheme:dark }
+body { margin:0; background:var(--bg); color:var(--fg); font-family:var(--body); font-size:15px; line-height:1.5;
+  padding-left:max(16px, env(safe-area-inset-left, 0px)); padding-right:max(16px, env(safe-area-inset-right, 0px)); padding-block:14px 24px }
+.wrap { max-width:760px; margin:0 auto; display:flex; flex-direction:column; gap:12px }
+h1 { font-family:var(--display); font-size:22px; margin:0; text-wrap:balance } .sub { margin:0; color:var(--muted); max-width:65ch }
+.stage { background:var(--panel); border:1px solid var(--line); border-radius:8px; padding:8px } svg { display:block; width:100%; height:auto; max-width:100% }
+.cap { min-height:3.2em; margin:0; font-size:15px } .cap b { font-family:var(--display) }
+.bar { display:flex; flex-wrap:wrap; gap:8px; align-items:center }
+button { font:inherit; font-size:14px; padding:6px 11px; border-radius:6px; border:1px solid var(--line); background:var(--panel); color:var(--fg); cursor:pointer }
+button[aria-pressed="true"] { background:var(--accent); color:var(--bg); border-color:var(--accent) } button:focus-visible, input:focus-visible { outline:2px solid var(--accent); outline-offset:2px }
+.steps { display:flex; flex-wrap:wrap; gap:6px } .steps button { font-size:13px; padding:5px 9px }
+input[type=range] { flex:1; min-width:120px; accent-color:var(--accent) }
+.dims { font-size:13px; color:var(--muted); margin:0; padding-left:18px } .dims li { margin:2px 0 } .dims code { font-family:var(--mono); font-size:12px }
+@media (prefers-reduced-motion: reduce) { .bar .play { display:none } }
+</style>
+<div class="wrap">
+  <h1>Opening the USB-C port hole</h1>
+  <p class="sub">A patch of the box's left wall, seen from outside, drawn to scale. Two drilled holes and a needle file make the 9 × 3.5 mm slot; the flange plate hides the edges.</p>
+  <div class="stage"><svg viewBox="0 0 560 300" role="img" aria-label="Animated steps for making the USB-C slot in the box wall">
+    <defs><clipPath id="wallclip"><rect x="0" y="0" width="560" height="300"/></clipPath></defs>
+    <rect x="0" y="0" width="560" height="300" fill="var(--wall)"/>
+    <rect x="0" y="0" width="560" height="300" fill="none" stroke="var(--wall-edge)" stroke-width="2"/>
+    <text x="12" y="22" font-family="Inter,Arial,sans-serif" font-size="12" fill="var(--fg)" opacity=".7">box wall, outside face · 1 mm = 14 px</text>
+    <!-- masking tape -->
+    <rect id="tape" x="70" y="100" width="420" height="120" fill="var(--tape)" opacity="0"/>
+    <!-- step 1: marks through the plate -->
+    <g id="marks" opacity="0" stroke="var(--ink)" stroke-width="1.6" fill="none">
+      <rect x="98" y="100" width="364" height="140" stroke-dasharray="6 4" opacity=".7"/>
+      <rect x="217" y="145.5" width="126" height="49" rx="24.5"/>
+      <g><line x1="132" y1="170" x2="148" y2="170"/><line x1="140" y1="162" x2="140" y2="178"/></g>
+      <g><line x1="412" y1="170" x2="428" y2="170"/><line x1="420" y1="162" x2="420" y2="178"/></g>
+      <line x1="241.5" y1="160" x2="241.5" y2="180"/><line x1="318.5" y1="160" x2="318.5" y2="180"/>
+    </g>
+    <!-- holes (scale-in) -->
+    <g id="holes" fill="var(--hole)">
+      <circle id="s1" cx="140" cy="170" r="21" opacity="0"/><circle id="s2" cx="420" cy="170" r="21" opacity="0"/>
+      <circle id="d1" cx="241.5" cy="170" r="28" opacity="0"/><circle id="d2" cx="318.5" cy="170" r="28" opacity="0"/>
+      <rect id="web" x="241.5" y="145.5" width="0" height="49" rx="0"/>
+      <rect id="slot" x="217" y="145.5" width="126" height="49" rx="24.5" opacity="0"/>
+    </g>
+    <!-- tools -->
+    <g id="bit" opacity="0"><rect x="-5" y="-90" width="10" height="90" fill="var(--tool)"/><polygon points="-5,0 5,0 0,8" fill="var(--tool)"/><rect x="-14" y="-118" width="28" height="30" rx="4" fill="var(--tool)" opacity=".8"/></g>
+    <g id="file" opacity="0"><rect x="-6" y="-120" width="12" height="150" rx="2" fill="var(--tool)"/><rect x="-7" y="-150" width="14" height="32" rx="6" fill="var(--plate)"/></g>
+    <!-- step 5: the port through the slot, plate behind -->
+    <g id="port" opacity="0">
+      <rect x="98" y="100" width="364" height="140" fill="var(--plate)" opacity=".25"/>
+      <rect x="220" y="148.5" width="120" height="43" rx="21.5" fill="#8f949c" stroke="#3b3f45" stroke-width="2"/>
+      <rect x="236" y="163" width="88" height="14" rx="7" fill="#24272c"/>
+      <circle cx="140" cy="170" r="12" fill="#c5c8cc" stroke="#3b3f45" stroke-width="2"/><line x1="131" y1="170" x2="149" y2="170" stroke="#3b3f45" stroke-width="2"/>
+      <circle cx="420" cy="170" r="12" fill="#c5c8cc" stroke="#3b3f45" stroke-width="2"/><line x1="411" y1="170" x2="429" y2="170" stroke="#3b3f45" stroke-width="2"/>
+    </g>
+    <!-- dimension lines -->
+    <g id="dims" opacity="0" stroke="var(--fg)" stroke-width="1" fill="var(--fg)" font-family="Inter,Arial,sans-serif" font-size="11">
+      <line x1="217" y1="215" x2="343" y2="215"/><line x1="217" y1="210" x2="217" y2="220"/><line x1="343" y1="210" x2="343" y2="220"/><text x="280" y="232" text-anchor="middle" stroke="none">9 mm</text>
+      <line x1="360" y1="145.5" x2="360" y2="194.5"/><line x1="355" y1="145.5" x2="365" y2="145.5"/><line x1="355" y1="194.5" x2="365" y2="194.5"/><text x="360" y="136" text-anchor="middle" stroke="none">3.5 mm</text>
+      <line x1="140" y1="262" x2="420" y2="262"/><line x1="140" y1="257" x2="140" y2="267"/><line x1="420" y1="257" x2="420" y2="267"/><text x="280" y="280" text-anchor="middle" stroke="none">screw holes: measure your plate (drawn at 20 mm)</text>
+    </g>
+  </svg></div>
+  <p class="cap" id="cap"></p>
+  <div class="bar">
+    <button class="play" id="play" aria-pressed="true">Pause</button>
+    <button id="prev">Previous</button><button id="next">Next</button>
+    <input type="range" id="scrub" min="0" max="1000" value="0" aria-label="Position in the animation">
+  </div>
+  <div class="steps" id="steps"></div>
+  <ul class="dims">
+    <li>Slot: 9 × 3.5 mm with round ends. Two 4 mm holes, centres 5.5 mm apart, overlap its ends; the file removes the web between them.</li>
+    <li>Screw holes: 3 mm for machine screws with nuts inside, 2.5 mm if the supplied screws are self-tapping. Measure the spacing on your plate before marking.</li>
+    <li>Position in the box: left wall, 30 mm from the back, 90 mm down from the top edge (see the box layout).</li>
+  </ul>
+</div>
+<script>
+const $ = id => document.getElementById(id);
+const STEPS = [
+  { name: "Mark", dur: 2.4, cap: "<b>1. Mark.</b> Masking tape on the outside. Hold the connector inside the wall, plate against the inner face, and mark the two screw holes and the port outline through it.",
+    run: t => { $("tape").setAttribute("opacity", Math.min(1, t * 3)); $("marks").setAttribute("opacity", Math.max(0, (t - .3) / .7)); } },
+  { name: "Screw holes", dur: 3.0, cap: "<b>2. Screw holes.</b> Centre-punch each mark and drill 3 mm (2.5 mm for self-tapping screws). Slow speed, a scrap of wood behind the wall so the bit doesn't grab on the way through.",
+    run: t => drill(t, [[140, "s1"], [420, "s2"]]) },
+  { name: "Two 4 mm holes", dur: 3.0, cap: "<b>3. Two 4 mm holes</b> on the slot's centre line, 5.5 mm apart, so each one overlaps an end of the outline. Same care: slow, backed, no pressure at the breakthrough.",
+    run: t => drill(t, [[241.5, "d1"], [318.5, "d2"]]) },
+  { name: "File the web", dur: 3.2, cap: "<b>4. File.</b> A flat needle file takes out the web between the holes, then squares the long edges. Test the port body every few strokes; stop at a hair of clearance.",
+    run: t => { const k = ease(Math.min(1, t / .8)); const w = 77 * k; $("web").setAttribute("x", 280 - w / 2); $("web").setAttribute("width", w);
+      $("file").setAttribute("opacity", t < .95 ? 1 : 0); $("file").setAttribute("transform", `translate(${280 + Math.sin(t * 28) * 30} ${140 + Math.sin(t * 28) * 0})`);
+      if (t > .8) { $("slot").setAttribute("opacity", (t - .8) / .2); } } },
+  { name: "Deburr and fit", dur: 3.0, cap: "<b>5. Deburr and fit.</b> One light twist of the deburr tool on each round hole, the file at 45° along the slot edges. Plate inside, port out, screws in; plug a cable in and out a few times.",
+    run: t => { $("marks").setAttribute("opacity", Math.max(0, 1 - t * 3)); $("tape").setAttribute("opacity", Math.max(0, 1 - t * 2)); $("port").setAttribute("opacity", Math.max(0, (t - .3) / .5)); $("dims").setAttribute("opacity", Math.max(0, (t - .6) / .4)); } },
+];
+const ease = x => x < .5 ? 2 * x * x : 1 - Math.pow(-2 * x + 2, 2) / 2;
+function drill(t, holes) {   // each hole: bit comes down, hole appears, bit goes up
+  const bit = $("bit"); let shown = false;
+  holes.forEach(([x, id], i) => { const a = i / holes.length, b = (i + 1) / holes.length; const u = (t - a) / (b - a);
+    if (u >= 0 && u < 1) { shown = true; const dy = u < .5 ? ease(u / .5) * 150 : (1 - ease((u - .5) / .5)) * 150; bit.setAttribute("transform", `translate(${x} ${20 + dy})`); }
+    $(id).setAttribute("opacity", u > .45 ? 1 : 0); });
+  bit.setAttribute("opacity", shown ? 1 : 0);
+}
+function reset() { for (const id of ["tape", "marks", "s1", "s2", "d1", "d2", "slot", "bit", "file", "port", "dims"]) $(id).setAttribute("opacity", 0); $("web").setAttribute("width", 0); }
+const total = STEPS.reduce((s, x) => s + x.dur, 0);
+let pos = 0, playing = true, last = null;
+const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+function render() {   // replay every step up to pos so each frame is self-contained
+  reset(); let acc = 0, cur = 0;
+  STEPS.forEach((s, i) => { const t0 = acc, t1 = acc + s.dur; if (pos >= t1) { s.run(1); cur = i; } else if (pos >= t0) { s.run((pos - t0) / s.dur); cur = i; } acc = t1; });
+  $("cap").innerHTML = STEPS[cur].cap; $("scrub").value = Math.round(pos / total * 1000);
+  document.querySelectorAll("#steps button").forEach((b, i) => b.setAttribute("aria-pressed", i === cur));
+}
+function stepStart(i) { return STEPS.slice(0, i).reduce((s, x) => s + x.dur, 0); }
+function curStep() { let acc = 0; for (let i = 0; i < STEPS.length; i++) { acc += STEPS[i].dur; if (pos < acc - 1e-6) return i; } return STEPS.length - 1; }
+STEPS.forEach((s, i) => { const b = document.createElement("button"); b.textContent = `${i + 1}. ${s.name}`; b.onclick = () => { pos = reduce ? stepStart(i) + s.dur - 0.001 : stepStart(i); render(); }; $("steps").appendChild(b); });
+$("prev").onclick = () => { const i = curStep(); pos = stepStart(pos - stepStart(i) > .3 ? i : Math.max(0, i - 1)); render(); };
+$("next").onclick = () => { const i = curStep(); pos = i + 1 < STEPS.length ? stepStart(i + 1) : total - 0.001; render(); };
+$("scrub").oninput = e => { pos = e.target.value / 1000 * total; render(); };
+$("play").onclick = () => { playing = !playing; $("play").textContent = playing ? "Pause" : "Play"; $("play").setAttribute("aria-pressed", playing); if (playing && pos >= total - 0.01) pos = 0; last = null; };
+function loop(ts) { if (playing && !reduce) { if (last !== null) pos = Math.min(total - 0.001, pos + (ts - last) / 1000); last = ts; if (pos >= total - 0.01) { playing = false; $("play").textContent = "Replay"; $("play").setAttribute("aria-pressed", false); } render(); } requestAnimationFrame(loop); }
+if (reduce) { playing = false; pos = total - 0.001; } render(); requestAnimationFrame(loop);
+</script>
